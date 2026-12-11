@@ -139,7 +139,8 @@ out/, results/         輸出（不進 git，可重新產生）
 - [x] API、圖層串接、自動重新反轉、計時欄位；32 項測試通過。
 - [x] BLD 和 BrushNet baseline、評估指標、VLM 判斷器。
 - [x] Table 1、α 調參、RQ1 腳本，已在 toy 資料上從頭到尾跑通。
-- [ ] PIE-Bench 原始資料申請中（官方 Google 表單）。拿到後 A 組跑 Table 1 和 RQ1，結果會補進 `results/` 和這份 README。
+- [x] PIE-Bench 原始資料已取得並驗證（來源與下載指令見 [data/README.md](data/README.md)）。
+- [ ] A 組跑 Table 1 和 RQ1，結果會補進這份 README。
 
 已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
 

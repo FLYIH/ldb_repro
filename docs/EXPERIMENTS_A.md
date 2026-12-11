@@ -2,7 +2,7 @@
 
 所有指令都在 repo 根目錄下執行，並先 `conda activate ./.conda`（安裝方式見 README），以下的 `py` 就是 `python`。
 
-## 0. 資料：PIE-Bench（**目前卡在這一步**）
+## 0. 資料：PIE-Bench（已就緒，取得方式見 data/README.md）
 
 1. 到 PnPInversion 的 GitHub（Ju et al., "Direct Inversion", ICLR 2024）README，填 PIE-Bench 的 Google 表單，取得下載連結。
 2. 解壓縮成以下結構：
