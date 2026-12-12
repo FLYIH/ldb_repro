@@ -53,6 +53,7 @@ out.image.save("boat.png"); print(out.info["sec"])
 | `negative_prompt` | 負向 prompt | "" |
 | `strength_mode` | `"raw"`（α 直接使用）或 `"eq3"`（論文 Eq. 3，α* ∈ [0, 100]） | "raw" |
 | `hard_mask` | 是否把 latent 遮罩二值化 | False |
+| `eta` | 編輯那 n 步的 DDIM eta。0 = 確定性（預設，對應論文的 DDIM）；> 0 時每步的噪聲由 `seed` 產生 | 0.0 |
 
 ### `EditState`：一張圖和它的快取
 

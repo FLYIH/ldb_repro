@@ -33,7 +33,7 @@
 | 3 | b = N − 2 | 相同 | 一致 |
 | 4 | Eq. 3 的 W = 512 | 原本用 64 | **已修正為 512** |
 | 5 | 反轉用 Direct Inversion | DDIM inversion | 可容忍。LDB 只用反轉軌跡上的 Z_r、Z_b，Direct Inversion 的 source branch 就是反轉軌跡；它的修正項是給 prompt-to-prompt 的 attention 注入用的，LDB 用不到 |
-| 6 | Algorithm 1 寫 DM(Z′_i, P′, i, **S′**)，把 seed 傳給去噪 | DDIM eta = 0，去噪是確定性的 | 有歧義。論文同時說用 DDIM，diffusers 的 pipeline 也會把 generator 傳給 scheduler（eta = 0 時沒有作用），所以比較可能只是記號 |
+| 6 | Algorithm 1 寫 DM(Z′_i, P′, i, **S′**)，把 seed 傳給去噪 | DDIM eta = 0（新增 `eta` 參數可以切換） | 有歧義。**已實測（tune 20 筆，`results/eta_check/`）：** n = 8 改用 eta = 1 時，碎片稍微減少，CS_L 從 20.8 升到 21.9；但貓還是沒變老虎、魚也沒變鯊魚，n = 8 依然改不動。這個假設救不了 n = 8，所以預設維持 eta = 0 |
 | 7 | Z′₀ ~ N(0, σ²I) 的 σ 沒有定義 | σ = 1 | 可容忍。σ 只是 α 的整體倍率，我們會在 tune split 上掃 α |
 | 8 | CFG scale 沒寫 | 7.5 | 論文沒寫，只能用慣例值 |
 | 9 | Table 1 的 LDB 用 n = 8；user study「n = 5」 | n = 8 時在 PIE-Bench 真實圖片上幾乎改不動；n = 13–18 才有效 | **重現差異**，見 EXPERIMENTS_A.md。論文自己的 r ablation 也說 r = 12（n = 13）的 HPS 最好 |

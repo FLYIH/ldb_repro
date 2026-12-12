@@ -42,6 +42,7 @@ class EditParams:
     negative_prompt: str = ""
     strength_mode: str = "raw"       # "raw" | "eq3"
     hard_mask: bool = False
+    eta: float = 0.0                 # DDIM eta for the n edit steps; > 0 = stochastic, noise drawn from seed S'
 
 
 @dataclass
@@ -98,10 +99,13 @@ class LDBEditor:
         return eu + guidance * (ec - eu)
 
     @torch.no_grad()
-    def step(self, z, i, cond, uncond, guidance):
-        """One DDIM step: Z_i -> Z_{i+1} (eta = 0)."""
+    def step(self, z, i, cond, uncond, guidance, eta=0.0, generator=None):
+        """One DDIM step: Z_i -> Z_{i+1} (deterministic when eta = 0)."""
         t = self.timesteps[i]
-        return self.sched.step(self.eps(z, t, cond, uncond, guidance), t, z).prev_sample
+        e = self.eps(z, t, cond, uncond, guidance)
+        if eta == 0:
+            return self.sched.step(e, t, z).prev_sample
+        return self.sched.step(e, t, z, eta=eta, generator=generator).prev_sample.to(z.dtype)
 
     @torch.no_grad()
     def decode(self, z) -> Image.Image:
@@ -206,7 +210,7 @@ class LDBEditor:
         for i in range(r, N):
             if i == b:
                 z = z * m + Zb * (1 - m); traj[i] = z                            # blend at step b
-            z = self.step(z, i, cond, unc, p.guidance); traj[i + 1] = z
+            z = self.step(z, i, cond, unc, p.guidance, p.eta, g); traj[i + 1] = z   # DM(Z'_i, P', i, S')
         if b == N:
             z = z * m + Zb * (1 - m); traj[N] = z
         img = self.decode(z); self._sync()
