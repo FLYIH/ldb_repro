@@ -140,11 +140,18 @@ out/, results/         輸出（不進 git，可重新產生）
 - [x] BLD 和 BrushNet baseline、評估指標、VLM 判斷器。
 - [x] Table 1、α 調參、RQ1 腳本，已在 toy 資料上從頭到尾跑通。
 - [x] PIE-Bench 原始資料已取得並驗證（來源與下載指令見 [data/README.md](data/README.md)）。
-- [ ] A 組跑 Table 1 和 RQ1，結果會補進這份 README。
+- [x] 論文逐句對照（arXiv LaTeX 原始碼）：照字面修正 Eq. 3 的 W；其他差異和判斷見 IMPLEMENTATION_NOTES 第 2.5 節。
+- [x] tune split（20 筆）：α 調參在 n = 8 / 13 / 18 都跑完，eta 對照也跑完（結果見 EXPERIMENTS_A.md 第 1 節）。
+- [ ] tune 的 VLM 判斷：要等有約 17 GB 空的 GPU。
+- [ ] Table 1：pilot 60 筆 → final 620 筆（LDB n = 8 和 n = 18 兩種設定、BLD、BrushNet）。
+- [ ] RQ1：pilot → final，加上統計分析。
+- [ ] 人工盲標 60 筆，校準 VLM 判斷器（Cohen's κ），需要組員一起做。
+
+**目前最重要的發現：** 照論文設定（n = 8）在 PIE-Bench 真實圖片上，背景保留和論文一樣好，但編輯幾乎沒有發生（CS-D 7.1，論文 16.74）。n = 18 時，數字和看圖都接近論文的描述。所以 B 組的預設請用 **n = 18、α = 0.5**（API.md 第 6 節）。
 
 已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
 
-- **α 太大或 n 太小會出現彩色碎片（confetti）。** 加入或替換物件時 n = 8 常常改不動，用 n = 13–18、α = 0.5–0.75 比較穩。
+- **α 太大或 n 太小會出現彩色碎片（confetti）。** n = 8 在真實圖片上幾乎改不動，建議用 n = 18、α = 0.5。
 - **α 很大時遮罩外也會有輕微色偏**（約 3–8/255）。latent 層級的遮罩外是完全不變的，色偏來自 VAE decoder，是方法本身的性質。
 - **真實照片經過反轉再重建，背景誤差約 4/255**（DDIM 反轉的固有誤差），背景 LPIPS 可能比論文的 1.91 差。
 - **VLM 判斷器的成功分數貼近門檻 0.5**，要用人工標註校準（EXPERIMENTS_A.md 有說明）。

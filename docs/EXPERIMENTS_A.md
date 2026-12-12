@@ -4,8 +4,8 @@
 
 ## 0. 資料：PIE-Bench（已就緒，取得方式見 data/README.md）
 
-1. 到 PnPInversion 的 GitHub（Ju et al., "Direct Inversion", ICLR 2024）README，填 PIE-Bench 的 Google 表單，取得下載連結。
-2. 解壓縮成以下結構：
+1. 下載方式見 `data/README.md`。官方 Google 表單沒有回覆，我們用的是 HF 上驗證過的鏡像。
+2. 放成以下結構：
    ```
    data/PIE-Bench/mapping_file.json
    data/PIE-Bench/annotation_images/<0_random_140/...>/<id>.jpg
@@ -14,18 +14,35 @@
 
 HF 上的 `UB-CVML-Group/PIE_Bench_pp` 雖然有 700 張圖，但大多數遮罩是整張圖，不能拿來做遮罩式編輯，所以不採用。
 
-## 1. 選 α（只用 tune split）
+## 1. 選 α（只用 tune split）：**編輯和 CLIP 已跑完，VLM 判斷還沒跑**
+
+### tune 的結果（2026-12-12，20 筆，指標用 CLIP ViT-L/14）
+
+| n | 最佳 α（看圖） | CS | CS-L | CS-D | 背景 LPIPS | 看圖 |
+|---|---|---|---|---|---|---|
+| 8 | 沒有 | 25.5 | 21.1 | 3.9 | 1.43 | α ≤ 0.5 幾乎沒改；α ≥ 0.75 變成碎片 |
+| 13 | 0.5 | 26.4 | 22.2 | 8.3 | 1.69 | 物件替換開始成功，α ≥ 0.75 有碎片 |
+| 18 | 0.5 | 27.4 | 23.4 | 12.4 | 1.86 | 乾淨又有改到，成功最多 |
+
+- **n = 8 改用 eta = 1（隨機 DDIM）也救不回來**，見 `results/eta_check/` 和 IMPLEMENTATION_NOTES 第 2.5 節。
+- **和論文比，CS 要用 ViT-B/16 算才同尺度。** 論文的 CS 31.66 是 ViT-B 的尺度；用 B/16 重算，我們 n = 8 是 31.2、n = 18 是 32.7。CS-D（B/16）則是：論文 16.74、我們 n = 8 只有 7.1、n = 18 是 13.3。論文的 n = 8 數字比較像我們 n = 18 的結果。
+- **在任何設定下都做不好的類型：** 刪除物件（type 3）、姿勢（type 5）。風格（type 9）的遮罩是整張圖，不是局部編輯。
+
+### 指令
 
 ```bash
-py scripts/tune_alpha.py --n 8                                  # 20 筆 × 7 個 α，存圖片和 CLIP 指標
-py scripts/judge_vlm.py results/tune/grid.csv                   # 7B 判斷器，需要約 17 GB GPU
-py scripts/tune_alpha.py --select                               # 寫入 results/tune/alpha.json
+py scripts/tune_alpha.py --n 8                                                   # 已跑：results/tune
+py scripts/tune_alpha.py --n 13 --alphas 0.25,0.5,0.75,1,1.25 --out results/tune_n13   # 已跑
+py scripts/tune_alpha.py --n 18 --alphas 0.25,0.5,0.75,1,1.25 --out results/tune_n18   # 已跑
+py scripts/judge_vlm.py results/tune_n18/grid.csv               # 待跑：7B 判斷器，需要約 17 GB GPU
+py scripts/tune_alpha.py --select --out results/tune_n18        # 待跑：寫入 alpha.json
 ```
 
 ## 2. Table 1 重現
 
 ```bash
-py scripts/run_table1.py --split pilot --out results/table1_pilot      # LDB n=8 / BLD / BrushNet，各 60 筆
+py scripts/run_table1.py --split pilot --out results/table1_pilot             # LDB n=8（論文設定）/ BLD / BrushNet
+py scripts/run_table1.py --split pilot --methods ldb --n 18 --alpha 0.5 --out results/table1_pilot_n18   # LDB 實際有效的設定
 py scripts/judge_vlm.py results/table1_pilot/rows.csv
 py scripts/summarize_table1.py results/table1_pilot                     # 產生 summary.md
 # pilot 看起來合理之後：
@@ -38,7 +55,7 @@ py scripts/run_table1.py --split final --out results/table1_final  (之後同樣
 ## 3. Experiment I（RQ1）
 
 ```bash
-py scripts/run_rq1.py --split pilot --out results/rq1_pilot             # n ∈ {4,8,13,18,23} × α ∈ {0.5,...,1.5}
+py scripts/run_rq1.py --split pilot --out results/rq1_pilot             # n ∈ {4,8,13,18,23} × α ∈ {0.25,...,1.25}
 py scripts/judge_vlm.py results/rq1_pilot/rows.csv
 py scripts/analyze_rq1.py results/rq1_pilot                             # report.md + heatmap_success.png
 # 之後：--split final --out results/rq1_final

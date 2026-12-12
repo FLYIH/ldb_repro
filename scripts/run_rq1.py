@@ -1,6 +1,6 @@
 """Experiment I (RQ1): editing steps n x brush strength alpha, per task group.
 
-  python scripts/run_rq1.py --split pilot --ns 4,8,13,18,23 --alphas 0.5,0.75,1,1.25,1.5
+  python scripts/run_rq1.py --split pilot --ns 4,8,13,18,23 --alphas 0.25,0.5,0.75,1,1.25
 Fixed: N = 25, b = 23, same source image / mask / prompts / seed / model / scheduler for every cell.
 Only items whose PIE-Bench type maps to a task group are used:
     attribute  = change color (6), material (7), content (4);  object = change object (1);  structural = change pose (5)
@@ -18,7 +18,7 @@ from ldb.metrics import Evaluator
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="pie"); ap.add_argument("--split", default="pilot")
-    ap.add_argument("--ns", default="4,8,13,18,23"); ap.add_argument("--alphas", default="0.5,0.75,1,1.25,1.5")
+    ap.add_argument("--ns", default="4,8,13,18,23"); ap.add_argument("--alphas", default="0.25,0.5,0.75,1,1.25")   # tune split: >1.25 is confetti at every n
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--out", default="results/rq1_pilot")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     ed = LDBEditor(); ev = Evaluator()
