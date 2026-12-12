@@ -1,6 +1,6 @@
 # 實作筆記：論文沒寫清楚的地方，我們怎麼決定
 
-依據：Gholami & Xiao, ICCV 2025（arXiv 2405.00313v2）Sec. 3、Algorithm 2、Eq. 1–3。論文沒有公開官方程式碼，專案頁的 code 連結寫「coming soon」。
+依據：Gholami & Xiao, ICCV 2025（arXiv 2405.00313v2）。論文 PDF 和 LaTeX 原始碼放在 `docs/paper/`（不進 git），以下引用的位置都指原始碼：`sec/3_method.tex`、`sec/4_experiments.tex`、`sec/X_suppl.tex`。論文沒有公開官方程式碼，專案頁的 code 連結寫「coming soon」。
 
 ## 1. 照論文實作的部分
 
@@ -20,9 +20,25 @@
 |---|---|---|
 | Var(Z_r) 的範圍 | 整個 latent tensor | 論文沒說；整體變異數最簡單、也最穩定 |
 | 遮罩怎麼縮到 latent | 用 area 插值縮到 64×64，保留軟邊；可選 `hard_mask` | 論文只說 m ∈ [0, 1] |
-| α 的尺度 | 預設 raw α。Eq. 3（α* ∈ [0, 100]）可以用 `strength_mode="eq3"` 開啟 | Eq. 3 裡 W = 512 和 64 寬的 latent 對不上，而且式子兩邊都有 α。我們照字面實作，W 取 latent 寬度 |
+| α 的尺度 | 預設 raw α。Eq. 3（α* ∈ [0, 100]）可以用 `strength_mode="eq3"` 開啟 | 附錄原文：「W is the width of Z (W=512)」、σ = 0.25。我們照字面用 **W = 512**（2026-12-12 從 64 改回），遮罩在 64×64 latent 上計數。論文自己把 latent 寬度寫成 512，有矛盾，所以只能照字面 |
 | CFG scale | 7.5 | 論文沒寫，用 SD1.5 的慣例 |
 | α 怎麼選 | 只在 tune split（20 筆）上選：成功率最高；平手時（差距在 1 筆以內）取背景 LPIPS 最低的 | 對應 proposal 的「tune strength on held-out validation cases」 |
+
+## 2.5 逐句對照論文原文的結果（2026-12-12）
+
+| # | 論文原文 | 我們 | 判斷 |
+|---|---|---|---|
+| 1 | Backbone：user study 用「Dreamshaper-7 and the DDIM scheduler」（suppl.） | 相同 | 一致 |
+| 2 | Algorithm 1 噪聲注入、blending 公式 | 相同（測試逐位元驗證） | 一致 |
+| 3 | b = N − 2 | 相同 | 一致 |
+| 4 | Eq. 3 的 W = 512 | 原本用 64 | **已修正為 512** |
+| 5 | 反轉用 Direct Inversion | DDIM inversion | 可容忍。LDB 只用反轉軌跡上的 Z_r、Z_b，Direct Inversion 的 source branch 就是反轉軌跡；它的修正項是給 prompt-to-prompt 的 attention 注入用的，LDB 用不到 |
+| 6 | Algorithm 1 寫 DM(Z′_i, P′, i, **S′**)，把 seed 傳給去噪 | DDIM eta = 0，去噪是確定性的 | 有歧義。論文同時說用 DDIM，diffusers 的 pipeline 也會把 generator 傳給 scheduler（eta = 0 時沒有作用），所以比較可能只是記號 |
+| 7 | Z′₀ ~ N(0, σ²I) 的 σ 沒有定義 | σ = 1 | 可容忍。σ 只是 α 的整體倍率，我們會在 tune split 上掃 α |
+| 8 | CFG scale 沒寫 | 7.5 | 論文沒寫，只能用慣例值 |
+| 9 | Table 1 的 LDB 用 n = 8；user study「n = 5」 | n = 8 時在 PIE-Bench 真實圖片上幾乎改不動；n = 13–18 才有效 | **重現差異**，見 EXPERIMENTS_A.md。論文自己的 r ablation 也說 r = 12（n = 13）的 HPS 最好 |
+| 10 | PIE-Bench 的 PSNR 是 172–185 | 我們用標準算法，約 40 | 論文的 PSNR 算法不標準，沒辦法照著算，**PSNR 不跟論文比**。LPIPS、CS、CS-L、CS-D 是標準算法，可以比 |
+| 11 | 每次編輯 0.25 s（n = 8，RTX 4090） | 0.23 s | 一致 |
 
 ## 3. Baseline，全部使用同一個 backbone、DDIM、N = 25
 

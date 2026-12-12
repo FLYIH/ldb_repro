@@ -48,14 +48,14 @@ def test_regeneration_starts_at_r_and_skips_first_steps(ed, src, box_mask):
 
 
 def test_eq3_strength_mapping(ed, src, box_mask):
-    """strength_mode='eq3' computes alpha exactly as the paper's Eq. 3 (sigma = 0.25, W = latent width)."""
+    """strength_mode='eq3' computes alpha exactly as the paper's Eq. 3 (sigma = 0.25, W = 512 as stated in the paper)."""
     p = EditParams(mask=box_mask, prompt="a cat", seed=4, strength=60, n=8, strength_mode="eq3")
     e = ed.edit(src, p)
     Zr = src.traj[17]; m = ed.latent_mask(box_mask)
     eps = torch.randn(Zr.shape, generator=torch.Generator("cuda").manual_seed(4), device="cuda", dtype=torch.float32)
     z0 = (Zr.float().var().sqrt() * eps).half().float().flatten(); zr = Zr.float().flatten()
     cov = ((zr - zr.mean()) * (z0 - z0.mean())).mean().item(); var = zr.var().item()
-    expect = math.sqrt(abs(0.6 * (0.25 - 2 * cov / var))) / math.sqrt(float((m > 0).sum()) / 64)
+    expect = math.sqrt(abs(0.6 * (0.25 - 2 * cov / var))) / math.sqrt(float((m > 0).sum()) / 512)
     assert abs(e.info["alpha"] - expect) < 1e-6
 
 

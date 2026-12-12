@@ -60,6 +60,9 @@ class EditState:
         return self.traj[self.N]
 
 
+EQ3_W = 512   # Eq. 3 constant, taken literally from the paper (suppl. Sec. on brush strength)
+
+
 class LDBEditor:
     def __init__(self, model_id: str = DEFAULT_MODEL, device: str = "cuda", dtype=torch.float16, N: int = 25):
         from diffusers import StableDiffusionPipeline, DDIMScheduler
@@ -180,7 +183,7 @@ class LDBEditor:
         # Eq. 3: alpha = sqrt(|alpha*/100 * (sigma - 2 Cov(Z_r, Z'_0)/Var(Z_r))|) / sqrt(sum [m != 0] / W)
         zr, nz = Zr.float().flatten(), noise.float().flatten()
         cov = ((zr - zr.mean()) * (nz - nz.mean())).mean(); var = zr.var()
-        area = float((m > 0).sum()) / m.shape[-1]
+        area = float((m > 0).sum()) / EQ3_W     # paper suppl.: "W is the width of Z (W=512)"; mask counted at latent res
         return math.sqrt(abs(p.strength / 100.0 * (0.25 - 2 * float(cov / var)))) / math.sqrt(max(area, 1e-6))
 
     @torch.no_grad()
