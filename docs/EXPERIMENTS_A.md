@@ -80,6 +80,18 @@ py scripts/analyze_rq1.py results/rq1_pilot                             # report
 - 這些量和 D1／D2 的 Spearman 相關，以及跨組別的 Kruskal-Wallis 檢定；
 - logistic regression：success ~ group + D1 + D2 + n + α，用 cluster-robust 標準誤（以每筆資料分群）。
 
+## 3.5 一鍵排隊執行
+
+```bash
+nohup setsid bash scripts/run_all_a.sh > logs/queue.log 2>&1 &
+```
+
+這支腳本有兩條佇列，並行執行，各自等到有足夠空閒顯存的 GPU 才開始：
+- **編輯佇列**（約 8 GB）：Table 1 pilot → RQ1 pilot → Table 1 final → RQ1 final。
+- **判斷佇列**（約 18 GB）：每個編輯工作完成後，跑 VLM 判斷和彙整。
+
+完成的工作會在 `logs/done_*` 留下標記。中斷後重新執行，已完成的部分會自動跳過。LDB 跑兩種設定：n = 8、α = 0.5（論文設定）和 n = 18、α = 0.5。
+
 ## 4. 預估時間（單張 RTX 4090）
 
 | 步驟 | 編輯 + CLIP | 7B 判斷 |
