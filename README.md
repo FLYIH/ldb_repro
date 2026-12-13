@@ -119,6 +119,7 @@ scripts/
   run_table1.py        A：Table 1，LDB vs BLD vs BrushNet
   run_rq1.py           A：Experiment I，n × α × 任務類型
   judge_vlm.py         對任何結果 CSV 補上 VLM 判斷（A、B 都可用）
+  review_server.py     本機審核網頁：並排看原圖／編輯後、篩選、人工標註（存到 results/human_labels.csv），盲審模式算 κ
   summarize_table1.py  A：彙整 Table 1
   analyze_rq1.py       A：RQ1 的表格、熱度圖、統計檢定
 tests/                 32 項測試（docs/TESTS.md）

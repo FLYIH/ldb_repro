@@ -106,4 +106,6 @@ nohup setsid bash scripts/run_all_a.sh > logs/queue.log 2>&1 &
 
 ## 5. 待補的信度證據
 
+工具：`python scripts/review_server.py`，開 http://localhost:8765，按「盲審」並把「抽樣張數」設 30，選實驗後逐張標。標註存在 `results/human_labels.csv`，頁面上方即時顯示和 VLM／strict 判定的一致率與 Cohen's κ。
+
 從 tune 和 pilot 各抽 30 張編輯結果，由組員盲標「成功／失敗」，報告 VLM 判斷和人工標註的一致率（Cohen's κ）。
