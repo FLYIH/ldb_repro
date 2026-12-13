@@ -22,8 +22,11 @@ def main():
     ap.add_argument("--n", type=int, default=8); ap.add_argument("--alpha", type=float, default=None)
     ap.add_argument("--seed", type=int, default=0); ap.add_argument("--guidance", type=float, default=7.5)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--n-map", default=None, help="JSON {group: {n, alpha}, default: {n, alpha}} from select_adaptive_n.py; "
+                                                  "LDB then uses a per-task-group n and alpha (overrides --n/--alpha)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     alpha = a.alpha if a.alpha is not None else json.load(open("results/tune/alpha.json"))["alpha"]
+    n_map = json.load(open(a.n_map))["map"] if a.n_map else None
     ed = LDBEditor(); ev = Evaluator()
     items = get_dataset(a.dataset, ed).split(a.split)
     if a.limit: items = items[:a.limit]
@@ -39,9 +42,12 @@ def main():
             if (str(it["id"]), meth) in done: continue
             extra = {}
             if meth == "ldb":
+                n_i, al_i = a.n, alpha
+                if n_map:
+                    cfg = n_map.get(str(it["group"]), n_map["default"]); n_i, al_i = int(cfg["n"]), float(cfg["alpha"])
                 st = ed.invert(it["image"], it["src_prompt"])
-                e = ed.edit(st, EditParams(mask=it["mask"], prompt=it["tgt_prompt"], seed=a.seed, strength=alpha, n=a.n, guidance=a.guidance))
-                img, sec, extra = e.image, e.info["sec"], dict(sec_invert=st.info["sec"], alpha=alpha, n=a.n)
+                e = ed.edit(st, EditParams(mask=it["mask"], prompt=it["tgt_prompt"], seed=a.seed, strength=al_i, n=n_i, guidance=a.guidance))
+                img, sec, extra = e.image, e.info["sec"], dict(sec_invert=st.info["sec"], alpha=al_i, n=n_i)
             elif meth == "bld":
                 img, info = bld(ed, it["image"], it["mask"], it["tgt_prompt"], seed=a.seed, guidance=a.guidance); sec = info["sec"]
             elif meth == "brushnet":
