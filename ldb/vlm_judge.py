@@ -11,6 +11,11 @@ Two prompt versions:
   See docs/IMPLEMENTATION_NOTES.md.
 success_vlm = P >= 0.5.  Calibrated in docs/IMPLEMENTATION_NOTES.md.
 
+artifact(src, edit): separate question about Image 2 only (noise / confetti / glitch / garbled), no instruction.
+  With the instruction in the prompt, v2 accepts colourful confetti as "a blooming tree" or "robots"; the
+  artifact question flags those (0.87-0.98 vs <= 0.07 on clean edits).  success_strict in scripts/judge_vlm.py
+  combines both with the dmask no-op check.
+
 max_gpu_gb: if set, keep at most this many GiB of (bf16) weights on the GPU and the rest in CPU RAM (accelerate
 offload).  Same weights and dtype; offloaded layers are copied to the GPU when used, so the scores are the same,
 only slower.  For shared GPUs with < 17 GB free."""
@@ -44,6 +49,13 @@ class EditJudge:
         inp = self.proc(text=[text], images=[src, edit], return_tensors="pt").to(self.device)
         lg = self.model(**inp).logits[0, -1].float()
         return float(torch.softmax(lg[[self.yes, self.no]], 0)[0])
+
+    ART_Q = ("Look only at Image 2. Does Image 2 contain visual artifacts such as noise, colorful speckles or confetti, "
+             "mosaic or glitch patterns, garbled text, or broken, melted shapes? Answer Yes or No.")
+
+    def artifact(self, src: Image.Image, edit: Image.Image) -> float:
+        """P(Yes) that the edited image contains artifacts (two-image layout kept so scores match the calibration)."""
+        return self._p_yes(src.convert("RGB").resize((448, 448)), edit.convert("RGB").resize((448, 448)), self.ART_Q)
 
     def __call__(self, src: Image.Image, edit: Image.Image, src_prompt: str, tgt_prompt: str, instruction: str = None) -> float:
         src, edit = src.convert("RGB").resize((448, 448)), edit.convert("RGB").resize((448, 448))

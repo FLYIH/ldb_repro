@@ -50,6 +50,11 @@ edit_lane() {
   run t1_final      8000 $PY scripts/run_table1.py --split final --n 8 --alpha 0.5 --out results/table1_final
   run t1_final_n18  6000 $PY scripts/run_table1.py --split final --methods ldb --n 18 --alpha 0.5 --out results/table1_final_n18
   run rq1_final     6000 $PY scripts/run_rq1.py --split final --out results/rq1_final
+  # Table 1 LDB n=18 at the alpha the tune split selects (strict VLM success), once selection is done
+  after select_tune18
+  A=$($PY -c "import json; print(json.load(open('results/tune_n18/alpha.json'))['alpha'])")
+  run t1_pilot_n18sel 6000 $PY scripts/run_table1.py --split pilot --methods ldb --n 18 --alpha "$A" --out results/table1_pilot_n18sel
+  run t1_final_n18sel 6000 $PY scripts/run_table1.py --split final --methods ldb --n 18 --alpha "$A" --out results/table1_final_n18sel
 }
 
 judge_lane() {
@@ -59,7 +64,8 @@ judge_lane() {
   run judge_tune8  $J $PY scripts/judge_vlm.py results/tune/grid.csv $OFF
   run select_tune18 0 $PY scripts/tune_alpha.py --select --n 18 --out results/tune_n18
   for d in t1_pilot:table1_pilot t1_pilot_n18:table1_pilot_n18 rq1_pilot:rq1_pilot \
-           t1_final:table1_final t1_final_n18:table1_final_n18 rq1_final:rq1_final; do
+           t1_final:table1_final t1_final_n18:table1_final_n18 rq1_final:rq1_final \
+           t1_pilot_n18sel:table1_pilot_n18sel t1_final_n18sel:table1_final_n18sel; do
     job=${d%%:*}; out=results/${d##*:}
     after "$job"
     run "judge_$job" $J $PY scripts/judge_vlm.py "$out/rows.csv" $OFF
