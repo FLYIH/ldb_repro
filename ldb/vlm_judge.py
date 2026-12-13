@@ -1,6 +1,14 @@
 """VLM edit-success judge (Qwen2.5-VL-Instruct).  Given the source image, the edited image and the source/target
 prompts, returns P(Yes) for: "the edited image shows the intended change, cleanly and realistically".
 Asked in two phrasings (Yes-means-success and Yes-means-failure) and averaged, to cancel the model's yes-bias.
+
+Two prompt versions:
+  v2 (used when an editing instruction is given, e.g. PIE-Bench editing_instruction or MagicBrush instruction):
+     asks whether that instruction was carried out, and says explicitly that "looks the same as Image 1" = No.
+  v1 (no instruction): asks whether the caption change src_prompt -> tgt_prompt is shown.
+  v1 rates unchanged images as successes on PIE-Bench (source vs itself: 8/20 >= 0.5; n=8 near-no-op edits 7/7),
+  because the full target caption already describes most of the unchanged image.  v2: 1/20 and 4/7.
+  See docs/IMPLEMENTATION_NOTES.md.
 success_vlm = P >= 0.5.  Calibrated in docs/IMPLEMENTATION_NOTES.md.
 
 max_gpu_gb: if set, keep at most this many GiB of (bf16) weights on the GPU and the rest in CPU RAM (accelerate
@@ -37,8 +45,15 @@ class EditJudge:
         lg = self.model(**inp).logits[0, -1].float()
         return float(torch.softmax(lg[[self.yes, self.no]], 0)[0])
 
-    def __call__(self, src: Image.Image, edit: Image.Image, src_prompt: str, tgt_prompt: str) -> float:
+    def __call__(self, src: Image.Image, edit: Image.Image, src_prompt: str, tgt_prompt: str, instruction: str = None) -> float:
         src, edit = src.convert("RGB").resize((448, 448)), edit.convert("RGB").resize((448, 448))
+        if instruction:
+            ctx = f'Image 2 should be Image 1 edited according to this instruction: "{instruction.strip().rstrip(".")}."'
+            q1 = (f"{ctx} Has the instruction been clearly carried out in Image 2? Answer No if the relevant part of Image 2 "
+                  f"looks essentially the same as in Image 1, if the change is only partial, or if the edited area is noisy, "
+                  f"garbled or unrealistic. Answer Yes or No.")
+            q2 = f"{ctx} Is the requested edit missing, incomplete, noisy or garbled in Image 2? Answer Yes or No."
+            return 0.5 * (self._p_yes(src, edit, q1) + 1 - self._p_yes(src, edit, q2))
         task = f'The edit should turn "{src_prompt}" into "{tgt_prompt}".'
         q1 = (f"{task} Does Image 2 clearly show the intended change, as a clean and realistic image "
               f"(no noise, glitch, broken or garbled patterns)? Answer Yes or No.")
