@@ -11,7 +11,7 @@
 
 ## 1. 安裝（第一次，約 15 分鐘）
 
-需求：Linux、NVIDIA GPU（≥ 8 GB 即可跑編輯；VLM 判斷器需要約 17 GB）、CUDA 12.x 驅動、conda（Miniconda 即可）。
+需求：Linux、NVIDIA GPU（≥ 8 GB 即可跑編輯；VLM 判斷器全放 GPU 要約 17 GB，或用 `--max-gpu-gb 9` 部分放 CPU，只要約 10.5 GB）、CUDA 12.x 驅動、conda（Miniconda 即可）。
 
 ```bash
 git clone <這個 repo 的網址> ldb_repro
@@ -31,7 +31,7 @@ pip install -r requirements.txt              # torch 2.6.0（CUDA 12.4 版）+ d
 python -m pytest tests -q -p no:cacheprovider -W ignore
 ```
 
-應該看到 **31 passed, 1 skipped**（被跳過的是 VLM 測試，GPU 剩不到 17 GB 時會自動跳過）。
+應該看到 **31 passed, 1 skipped**（被跳過的是 VLM 測試，GPU 剩不到 10.5 GB 時會自動跳過；10.5–17 GB 時會自動部分放 CPU）。
 這 32 項測試把我們的實作逐項對照 diffusers、torchmetrics 和 PIE-Bench 官方程式碼，每項在證明什麼見 [docs/TESTS.md](docs/TESTS.md)。
 **只要有任何一項 failed，先不要往下做，回報 A 組。**
 
@@ -78,7 +78,7 @@ states = ed.apply_layers(base, [L1, L2])                 # 多個圖層依序疊
 | MagicBrush 資料（IoU ≥ 0.10 判定重疊） | `ldb/pie_bench.py` 可以當讀取器的寫法參考 | 資料放 `data/MagicBrush/`（不進 git，見 [data/README.md](data/README.md)） |
 | RQ2、≥ 20 個圖層操作案例 | `ldb.metrics.Evaluator` | **評估必須用同一份程式碼**，數字才能和 A 組的 Table 1 比較 |
 | RQ3（快取 vs 全部重算的成本） | `ldb.baselines.full_regen`；`info["sec"]`、`info["reinvert_sec"]` | 計時前先跑一次 warm-up 丟掉；重新反轉的時間要算進重建成本 |
-| 編輯是否成功 | `ldb.vlm_judge.EditJudge`，或 `scripts/judge_vlm.py` 批次跑 CSV | 需要約 17 GB GPU，建議先把圖存下來，最後一次判斷 |
+| 編輯是否成功 | `ldb.vlm_judge.EditJudge`，或 `scripts/judge_vlm.py` 批次跑 CSV | 全放 GPU 約 17 GB；`EditJudge(max_gpu_gb=9)` 或 `--max-gpu-gb 9` 只要約 10.5 GB，分數相同、每張約 1.5 秒。建議先把圖存下來，最後一次判斷 |
 
 評估器的用法：
 
@@ -142,7 +142,7 @@ out/, results/         輸出（不進 git，可重新產生）
 - [x] PIE-Bench 原始資料已取得並驗證（來源與下載指令見 [data/README.md](data/README.md)）。
 - [x] 論文逐句對照（arXiv LaTeX 原始碼）：照字面修正 Eq. 3 的 W；其他差異和判斷見 IMPLEMENTATION_NOTES 第 2.5 節。
 - [x] tune split（20 筆）：α 調參在 n = 8 / 13 / 18 都跑完，eta 對照也跑完（結果見 EXPERIMENTS_A.md 第 1 節）。
-- [ ] tune 的 VLM 判斷：要等有約 17 GB 空的 GPU。
+- [ ] VLM 判斷：2026-12-13 起用部分放 CPU 模式在跑（全部約 8,700 張，約 3.5 小時）。
 - [ ] Table 1：pilot 60 筆 → final 620 筆（LDB n = 8 和 n = 18 兩種設定、BLD、BrushNet）。
 - [ ] RQ1：pilot → final，加上統計分析。
 - [ ] 人工盲標 60 筆，校準 VLM 判斷器（Cohen's κ），需要組員一起做。

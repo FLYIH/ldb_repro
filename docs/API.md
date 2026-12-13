@@ -18,7 +18,7 @@ python -m pytest tests -q -p no:cacheprovider -W ignore   # 約 1 分鐘，32 �
 | `LDBEditor`（DreamShaper 7, fp16） | 約 2.6 GB |
 | `BrushNetBaseline` | 約 +3 GB |
 | CLIP 評估器 | 約 1.7 GB |
-| VLM 判斷器（7B） | 約 17 GB，要分開執行 |
+| VLM 判斷器（7B） | 全放 GPU 約 17 GB；`max_gpu_gb=9` 部分放 CPU 約 10.5 GB（分數相同，較慢） |
 
 ## 2. 最小範例
 

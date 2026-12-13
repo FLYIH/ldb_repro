@@ -34,7 +34,7 @@ HF 上的 `UB-CVML-Group/PIE_Bench_pp` 雖然有 700 張圖，但大多數遮罩
 py scripts/tune_alpha.py --n 8                                                   # 已跑：results/tune
 py scripts/tune_alpha.py --n 13 --alphas 0.25,0.5,0.75,1,1.25 --out results/tune_n13   # 已跑
 py scripts/tune_alpha.py --n 18 --alphas 0.25,0.5,0.75,1,1.25 --out results/tune_n18   # 已跑
-py scripts/judge_vlm.py results/tune_n18/grid.csv               # 待跑：7B 判斷器，需要約 17 GB GPU
+py scripts/judge_vlm.py results/tune_n18/grid.csv               --max-gpu-gb 9   # 7B 判斷器，部分權重放 CPU，約 10.5 GB GPU
 py scripts/tune_alpha.py --select --out results/tune_n18        # 待跑：寫入 alpha.json
 ```
 
@@ -88,7 +88,7 @@ nohup setsid bash scripts/run_all_a.sh > logs/queue.log 2>&1 &
 
 這支腳本有兩條佇列，並行執行，各自等到有足夠空閒顯存的 GPU 才開始：
 - **編輯佇列**（約 8 GB）：Table 1 pilot → RQ1 pilot → Table 1 final → RQ1 final。
-- **判斷佇列**（約 18 GB）：每個編輯工作完成後，跑 VLM 判斷和彙整。
+- **判斷佇列**（約 10.5 GB，`--max-gpu-gb 9`：7B 原版 bf16 權重，放不下的層放 CPU 記憶體。驗證：3B 全放 GPU 和部分放 CPU 各判 12 張，分數到小數第 4 位相同；7B 每張約 1.5 秒）：每個編輯工作完成後，跑 VLM 判斷和彙整。
 
 完成的工作會在 `logs/done_*` 留下標記。中斷後重新執行，已完成的部分會自動跳過。LDB 跑兩種設定：n = 8、α = 0.5（論文設定）和 n = 18、α = 0.5。
 

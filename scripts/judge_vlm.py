@@ -2,7 +2,7 @@
 Source image = column src_img if present, else <dir of img>/source.png.  Adds p_vlm and success_vlm (= p_vlm >= 0.5)
 in place; resumable (rows that already have p_vlm are skipped).
 
-  CUDA_VISIBLE_DEVICES=1 python scripts/judge_vlm.py results/rq1_pilot/rows.csv [--model Qwen/Qwen2.5-VL-7B-Instruct]"""
+  CUDA_VISIBLE_DEVICES=1 python scripts/judge_vlm.py results/rq1_pilot/rows.csv [--model Qwen/Qwen2.5-VL-7B-Instruct] [--max-gpu-gb 9]"""
 import argparse, os, sys
 import numpy as np, pandas as pd
 from PIL import Image
@@ -11,13 +11,14 @@ from ldb.vlm_judge import EditJudge
 
 ap = argparse.ArgumentParser(); ap.add_argument("csv"); ap.add_argument("--model", default="Qwen/Qwen2.5-VL-7B-Instruct")
 ap.add_argument("--save-every", type=int, default=50)
+ap.add_argument("--max-gpu-gb", type=float, default=None, help="offload the rest of the weights to CPU RAM (same scores, slower)")
 a = ap.parse_args()
 df = pd.read_csv(a.csv)
 if "p_vlm" not in df: df["p_vlm"] = np.nan
 todo = df.index[df["p_vlm"].isna()]
 print(f"{len(todo)} rows to judge", flush=True)
 if len(todo):
-    J = EditJudge(a.model); cache = {}
+    J = EditJudge(a.model, max_gpu_gb=a.max_gpu_gb); cache = {}
     for c, i in enumerate(todo):
         r = df.loc[i]
         sp = r["src_img"] if "src_img" in df and isinstance(r.get("src_img"), str) else os.path.join(os.path.dirname(r["img"]), "source.png")

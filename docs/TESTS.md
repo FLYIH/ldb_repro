@@ -3,7 +3,7 @@
 ```bash
 cd ldb_repro && conda activate ./.conda
 CUDA_VISIBLE_DEVICES=1 python -m pytest tests -v -s -p no:cacheprovider -W ignore      # 約 1 分鐘
-CUDA_VISIBLE_DEVICES=1 python -m pytest tests/test_8_vlm_judge.py -s -p no:cacheprovider  # 需要 17 GB，單獨跑
+CUDA_VISIBLE_DEVICES=1 python -m pytest tests/test_8_vlm_judge.py -s -p no:cacheprovider  # 需要 10.5 GB（不到 17 GB 時自動部分放 CPU），單獨跑
 ```
 
 **設計原則：** 盡量拿**獨立的參照**來對照，包括 diffusers 官方 pipeline、diffusers 的反轉 scheduler、torchmetrics，以及 PIE-Bench 官方的解碼程式；不只檢查程式碼和自己一致。演算法本身則從 `edit()` 回傳的快取 latent，逐條核對論文 Algorithm 2 的每一行。

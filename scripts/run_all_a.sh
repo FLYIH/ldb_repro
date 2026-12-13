@@ -53,15 +53,16 @@ edit_lane() {
 }
 
 judge_lane() {
-  J=18000
-  run judge_tune18 $J $PY scripts/judge_vlm.py results/tune_n18/grid.csv
-  run judge_tune8  $J $PY scripts/judge_vlm.py results/tune/grid.csv
+  # 7B judge with 9 GiB of weights on the GPU, rest offloaded to CPU RAM (identical scores, ~1.5 s/row; see vlm_judge.py)
+  J=10500; OFF="--max-gpu-gb 9"
+  run judge_tune18 $J $PY scripts/judge_vlm.py results/tune_n18/grid.csv $OFF
+  run judge_tune8  $J $PY scripts/judge_vlm.py results/tune/grid.csv $OFF
   run select_tune18 0 $PY scripts/tune_alpha.py --select --out results/tune_n18
   for d in t1_pilot:table1_pilot t1_pilot_n18:table1_pilot_n18 rq1_pilot:rq1_pilot \
            t1_final:table1_final t1_final_n18:table1_final_n18 rq1_final:rq1_final; do
     job=${d%%:*}; out=results/${d##*:}
     after "$job"
-    run "judge_$job" $J $PY scripts/judge_vlm.py "$out/rows.csv"
+    run "judge_$job" $J $PY scripts/judge_vlm.py "$out/rows.csv" $OFF
     case $job in
       rq1_*) run "analyze_$job" 0 $PY scripts/analyze_rq1.py "$out" ;;
       *)     run "summary_$job" 0 $PY scripts/summarize_table1.py "$out" ;;
