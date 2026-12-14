@@ -12,6 +12,25 @@
 4. **依任務選 n 沒有比固定 n = 18 好**（0.495 對 0.490），因為在 pilot 上三個群組都選到 n = 18。
 5. **判斷器可信度：** 人工標註和 `success_strict` 在 RQ1 上 κ = 0.82（84 張），在 Table 1 上 κ = 0.63（43 張），判斷器偏寬（只有誤判成功，沒有漏判）。在那 43 張上，人工判的成功率 BLD 0.50、BrushNet 0.80、LDB n = 8 0.14，「LDB 輸給 baseline」的結論在人工標註下一樣成立，差距更大。
 
+## 1.5 為什麼 LDB 輸這麼多？逐一排除的可能原因
+
+| 可能原因 | 怎麼檢查 | 結果 |
+|---|---|---|
+| **實作和論文不同** | 逐句對照論文 LaTeX 原始碼（docs/IMPLEMENTATION_NOTES.md 第 2.5 節）；反轉方式對照 Direct Inversion 官方程式碼；eta、Eq. 3 的 W 都實測過 | 已知差異都測過，都不影響「n = 8 改不動」。**論文自己的 PIE-Bench 輸出圖和我們 n = 18 的結果幾乎一樣**（下圖，老鼠 → 豬連構圖都相同），代表演算法本身重現正確 |
+| **backbone 用錯** | 論文附錄寫 DreamShaper 7 + DDIM | 相同；上圖也印證 |
+| **prompt 不同** | 論文範例標的是短詞（"pig"），我們用整句描述。pilot 60 張改用方括號內的短詞重跑 | **不是原因**：n = 8 成功率完全一樣（0.067 對 0.067），n = 18 反而略差（0.55 → 0.48）。[tables/prompt_phrase_test.md](tables/prompt_phrase_test.md) |
+| **判斷方式不對** | 人工標註（RQ1 κ 0.82）；改看不靠判斷器的指標 | **不是原因**：CLIP 方向分數（CS_D_B）n = 8 只有 8.4，論文 16.7；ImageReward 13.6，論文 86.0。遮罩內平均變化量 dmask：LDB n = 8 為 0.077，BLD 0.263，就是沒改到 |
+| **量測方法有誤** | 同一套程式量 baseline，看是否和論文同尺度 | **不是原因**：我們 BLD、BrushNet 的 CS_B 32.2–32.3、CS_D_B 16.5–16.6，和論文的 31.4–31.5、16.9–17.2 同尺度 |
+| **論文 Table 1 用的 n 不是 8** | 論文第 4 節原文只說 "Inference times … with N = 25 for baseline methods and n = 8 for LDB"，品質數字用的設定只寫 "default editing settings" | **最可能的解釋。** 論文的範例圖對得上我們的 n = 18、對不上 n = 8；論文自己的 r 消融實驗也說 r = 12（n = 13）的 HPS 最好 |
+
+另外兩點：
+- **論文自己的 Table 1 裡，LDB 的文字對齊本來就是三者最低**：CS_D 16.74，BLD 17.22，BrushNet 16.88。LDB 的優勢是背景保留、影像品質（IR、AS）和速度，不是編輯成功率。我們的結果在「編輯強度輸給 baseline」這點和論文方向一致，只是差距大很多。
+- **論文的 baseline IR 比我們低很多**（BLD 50.7 對 73.9）。論文的 baseline 用各自的預設模型，我們統一換成 DreamShaper 7，baseline 變強了，所以 LDB 在 IR 上的優勢也消失了。
+
+![paper vs ours](fig/paper_vs_ours.jpg)
+
+圖中 8 張是論文附錄（arXiv LaTeX 原始碼 `figures/pie/`）裡的 PIE-Bench 例子，全部在我們的 final split 裡。由 `scripts/compare_paper.py` 產生。
+
 ## 2. Table 1（PIE-Bench final split，620 張）
 
 全部用 DreamShaper 7 作為 backbone。IR、HPS ×100；CS_B 系列用 CLIP ViT-B/16（和論文同尺度）；LPIPS ×100 只算背景；sec 是在 RTX 4090 上每次編輯的秒數。
@@ -154,5 +173,7 @@ eta = 1（隨機 DDIM）在 n = 8 也救不回來，結果在 `data/eta_check__g
 | `fig/rq1_final_heatmap_success.png`、`rq1_pilot_heatmap_success.png` | 各群組 n × α 熱度圖 |
 | `fig/rq1_example_*.jpg` | 每個群組一張圖的完整 n × α 格子 |
 | `fig/judge_disagreements_table1.jpg` | Table 1 判斷器和人工不一致的圖 |
+| `fig/paper_vs_ours.jpg` | 論文附錄的 PIE-Bench 輸出 vs 我們的輸出（8 張） |
+| `tables/prompt_phrase_test.md` | 編輯 prompt 用整句 vs 只用短詞（pilot） |
 
 想看任何一張圖：`python scripts/review_server.py`，開 http://localhost:8765，選實驗即可並排瀏覽、篩選。

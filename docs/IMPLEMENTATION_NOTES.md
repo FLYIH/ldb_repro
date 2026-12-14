@@ -39,6 +39,8 @@
 | 9 | Table 1 的 LDB 用 n = 8；user study「n = 5」 | n = 8 時在 PIE-Bench 真實圖片上幾乎改不動；n = 13–18 才有效 | **重現差異**，見 EXPERIMENTS_A.md。論文自己的 r ablation 也說 r = 12（n = 13）的 HPS 最好 |
 | 10 | PIE-Bench 的 PSNR 是 172–185 | 我們用標準算法，約 40 | 論文的 PSNR 算法不標準，沒辦法照著算，**PSNR 不跟論文比**。LPIPS、CS、CS-L、CS-D 是標準算法，可以比 |
 | 11 | 每次編輯 0.25 s（n = 8，RTX 4090） | 0.23 s | 一致 |
+| 12 | 附錄的 PIE-Bench 範例圖，LDB 的編輯 prompt 標成短詞（"pig"、"leopard"、"a foggy day"），正好是 PIE-Bench `editing_prompt` 方括號內的字 | 預設用整句目標描述；`run_table1.py --prompt phrase` 改用方括號內的字 | **已實測（2026-12-14，pilot 60 張）：不是差異來源。** n = 8 成功率 0.067 → 0.067，n = 18 0.55 → 0.48。見 reports/tables/prompt_phrase_test.md |
+| 13 | 第 4 節只說「n = 8」用於計時；品質數字的設定只寫 "default editing settings" | Table 1 跑 n = 8，另外跑 n = 18 和依任務選 n | **論文附錄自己的 8 張 PIE-Bench 輸出和我們 n = 18 的結果幾乎相同，和 n = 8 不同**（reports/fig/paper_vs_ours.jpg）。推測論文的品質數字不是 n = 8 下量的，但論文沒寫，無法確認 |
 
 ## 3. Baseline，全部使用同一個 backbone、DDIM、N = 25
 
