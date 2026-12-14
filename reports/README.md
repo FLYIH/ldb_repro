@@ -10,7 +10,7 @@
 2. **把 n 提高到 18 之後 LDB 才能用，但仍輸給同 backbone 的 BLD 和 BrushNet。** LDB 最好的兩個設定成功率約 0.49–0.50，BLD 0.68、BrushNet 0.70。
 3. **RQ1：成功率主要由 n 決定。** 在 cluster-robust logistic regression 中，n 的係數 +0.17／步（z = 17.7）；α 越大越差（−0.61，z = −4.3）；遮罩面積越大越差（D2，−2.0，z = −4.8）。prompt 語意距離 D1 不顯著（p = 0.12）。各組在 n = 23 時才到 0.52–0.69。
 4. **依任務選 n 沒有比固定 n = 18 好**（0.495 對 0.490），因為在 pilot 上三個群組都選到 n = 18。
-5. **判斷器可信度：** 人工標註和 `success_strict` 在 RQ1 上 κ = 0.82（84 張），在 Table 1 上 κ = 0.55（43 張），誤差集中在 baseline 被判太寬。所以 baseline 的成功率可能被高估，「LDB 輸給 baseline」的結論只會更明顯。
+5. **判斷器可信度：** 人工標註和 `success_strict` 在 RQ1 上 κ = 0.82（84 張），在 Table 1 上 κ = 0.63（43 張），判斷器偏寬（只有誤判成功，沒有漏判）。在那 43 張上，人工判的成功率 BLD 0.50、BrushNet 0.80、LDB n = 8 0.14，「LDB 輸給 baseline」的結論在人工標註下一樣成立，差距更大。
 
 ## 2. Table 1（PIE-Bench final split，620 張）
 
@@ -103,10 +103,11 @@ LDB 最接近 baseline 的是換物件（change_object，0.64 對 0.65–0.69）
 | 資料 | 張數 | CLIP margin κ | VLM v2 κ | strict κ | strict 一致率 |
 |---|---|---|---|---|---|
 | RQ1 final | 84 | 0.21 | 0.77 | **0.82** | 0.93 |
-| Table 1 final | 43 | 0.35 | 0.39 | 0.55 | 0.77 |
+| Table 1 final | 43 | 0.40 | 0.45 | 0.63 | 0.81 |
 | tune | 43 | 0.09 | 0.51 | −0.09 | 0.84 |
 
-- Table 1 上判斷器說成功、人工判失敗的有 10 張：BLD 6、LDB 3、BrushNet 1。圖在 [fig/judge_disagreements_table1.jpg](fig/judge_disagreements_table1.jpg)。
+- Table 1 上判斷器說成功、人工判失敗的有 8 張：BLD 4、LDB 3、BrushNet 1；沒有判斷器說失敗、人工判成功的。圖在 [fig/judge_disagreements_table1.jpg](fig/judge_disagreements_table1.jpg)。
+- 2026-12-14 複查後 BLD id 19、20 改判成功，id 10 維持失敗；上面是複查後的數字。
 - 限制：標註時沒開盲審；只有一位標註者；Table 1 那 43 張是連續 id（8–23，全是 random 類型），不是隨機抽樣；tune 是定 dmask 門檻用的資料，不算獨立驗證。
 
 ## 5. 調參（tune split，20 張）

@@ -196,3 +196,5 @@ time,reviewer,exp,key,id,label,note,blind
 2026-12-13 20:54:41,彭,table1_final,results/table1_final/ldb/000000000023.png,000000000023,U,,0
 2026-12-13 20:54:43,彭,table1_final,results/table1_final/bld/000000000023.png,000000000023,F,,0
 2026-12-13 20:54:44,彭,table1_final,results/table1_final/brushnet/000000000023.png,000000000023,S,,0
+2026-12-14 16:02:01,彭,table1_final,results/table1_final/bld/000000000019.png,000000000019,S,re-check: relabelled F->S,0
+2026-12-14 16:02:01,彭,table1_final,results/table1_final/bld/000000000020.png,000000000020,S,re-check: relabelled F->S,0

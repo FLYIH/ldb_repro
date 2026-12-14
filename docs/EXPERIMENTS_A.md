@@ -134,7 +134,7 @@ python scripts/make_report_a.py          # results/ → reports/（data、tables
 
 ## 4. 已知限制
 
-- **判斷器：** RQ1 上和人工 κ = 0.82；Table 1 上 κ = 0.55，對 baseline 偏寬。人工標註沒開盲審，只有一位標註者。
+- **判斷器：** RQ1 上和人工 κ = 0.82；Table 1 上 κ = 0.63，判斷器偏寬（只有誤判成功，沒有漏判）。人工標註沒開盲審，只有一位標註者。
 - **tune 只有 20 張：** 選出的 α = 0.25 在 final 上比 α = 0.5 差，不穩定。
 - **反轉方式：** 我們用 DDIM inversion，論文用 Direct Inversion；兩者在數學上等價的部分見 IMPLEMENTATION_NOTES。
 - **硬體共用：** 計時數字是在有其他人同時使用 GPU 的情況下量的，秒數可能偏高；LDB n = 8 的 0.24 秒和論文 0.25 秒一致。

@@ -110,11 +110,12 @@ v2 對「只有一點點改變」的圖仍會誤判。因此另外記錄 `dmask`
 | 資料 | 張數 | CLIP margin κ | VLM v2 κ | **strict κ** | strict 一致率 | strict precision / recall |
 |---|---|---|---|---|---|---|
 | RQ1 final（各 n、α 平均分散） | 84 | 0.21 | 0.77 | **0.82** | 0.93 | 0.83 / 0.90 |
-| Table 1 final（id 8–23，全是 random 類型） | 43 | 0.35 | 0.39 | 0.55 | 0.77 | 0.66 / 1.00 |
+| Table 1 final（id 8–23，全是 random 類型） | 43 | 0.40 | 0.45 | 0.63 | 0.81 | 0.72 / 1.00 |
 | tune（定 dmask 門檻用的資料，不算獨立） | 43 | 0.09 | 0.51 | −0.09 | 0.84 | 0.00 / 0.00 |
 
 - **RQ1 上 strict 和人工幾乎一致（κ 0.82），採用 `success_strict` 為主判準。** CLIP margin 接近亂猜，只當輔助。
-- **Table 1 上只有中等一致，誤差集中在 BLD**：BLD 6/14 張被判成功、人工判失敗；BrushNet 1/15；LDB 3/14。判斷器對 baseline 偏寬，所以 Table 1 中 baseline 的成功率可能**高估**，LDB 輸給 baseline 的結論不受影響（方向只會更明顯）。這幾張的圖見 `reports/fig/judge_disagreements_table1.jpg`。
+- **Table 1 上一致度中等偏高，判斷器偏寬**：8 張被判成功、人工判失敗（BLD 4/14、LDB 3/14、BrushNet 1/15），沒有漏判。這 43 張上人工判的成功率是 BLD 0.50、BrushNet 0.80、LDB（n = 8）0.14，判斷器則是 0.79、0.87、0.36。所以 Table 1 的成功率整體偏高，但 LDB 落後 baseline 的結論不變，在人工標註下差距反而更大。這幾張的圖見 `reports/fig/judge_disagreements_table1.jpg`。
+- 2026-12-14 複查：BLD id 19、20 由失敗改判成功（新增的列在 `human_labels.csv`，note 欄寫 re-check），id 10 維持失敗。上表已是複查後的數字。
 - **tune 上人工只判 4 張成功**，都是 n = 8 的細微改變（dmask 0.06–0.10），被 dmask ≥ 0.1 擋掉，所以 κ 為負。代表人工對「細微但真的改了」比 strict 寬鬆；這組張數太少，不下結論。
 - **限制：** 標註時沒有開盲審（185 筆只有 1 筆盲審），看得到自動分數；只有一位標註者，沒有人和人之間的一致度可比；Table 1 的 43 張是連續的 id，不是隨機抽樣。
 
