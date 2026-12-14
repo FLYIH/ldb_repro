@@ -43,7 +43,7 @@ st.save("out/group_b/projects/demo"); LayerStack.load(ed, "out/group_b/projects/
 
 不重疊而且不需要反轉時，兩者的結果完全相同（有測試）。
 
-**為什麼重疊時要反轉：** 兩層的 n 相同時，前一層快取的 Z_r 只是「原圖 + 注入的噪聲」，前一層的內容還沒長出來，後一層看不到它。實測（2 組圖 × 3 個 seed，`python -m group_b.scripts.compare_overlap`）：沿用快取時，第二層會重畫一個新物件；先反轉則是在前一層的結果上修改。反轉用的 prompt（`base` 或 `concat`）差別不大。這只是看圖的初步觀察，還沒算指標。**正式實驗的第一組反而是沿用快取比較好，所以哪種做法較好還沒有定論**，見 [PROGRESS.md](PROGRESS.md)。
+**為什麼重疊時要反轉：** 兩層的 n 相同時，前一層快取的 Z_r 只是「原圖 + 注入的噪聲」，前一層的內容還沒長出來，後一層看不到它。實測（2 組圖 × 3 個 seed，`python -m group_b.scripts.compare_overlap`）：沿用快取時，第二層會重畫一個新物件；先反轉則是在前一層的結果上修改。反轉用的 prompt（`base` 或 `concat`）差別不大。這只是看圖的初步觀察，還沒算指標。**正式實驗 35 組看下來兩者各有取捨，哪種做法較好還沒有定論**，見 [PROGRESS.md](PROGRESS.md)。
 
 實驗用的選項：
 
@@ -81,7 +81,11 @@ scripts/compare_overlap.py   重疊圖層的對照圖
 scripts/case_candidates.py   產生候選案例和檢查圖
 scripts/run_rq2.py           RQ2 實驗（調參和正式）
 scripts/sheet_tune.py        調參的對照圖
-cases/                       固定的案例（rq2_cases）、調參案例（dev_cases）、實驗設定（rq2_protocol）
+scripts/analyze_rq2.py       RQ2 統計（重疊／不重疊分開，以組為單位 bootstrap 1000 次）
+scripts/sheet_rq2.py         RQ2 的對照圖，給人工檢查
+scripts/run_rq3.py           RQ3 計時（GPU 必須空閒）
+scripts/analyze_rq3.py       RQ3 統計：總時間、損益兩平點、重建成本
+cases/                       固定的案例（rq2_cases）、調參案例（dev_cases）、實驗設定（rq2_protocol、rq3_protocol）
 tests/test_layers_logic.py   圖層邏輯（CPU，不需要模型）
 tests/test_server.py         編輯器的 HTTP 介面（CPU）
 tests/test_layers_gpu.py     真實模型，和 A 組的結果比對
