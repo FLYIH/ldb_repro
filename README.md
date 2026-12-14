@@ -122,37 +122,56 @@ scripts/
   review_server.py     本機審核網頁：並排看原圖／編輯後、篩選、人工標註（存到 results/human_labels.csv），盲審模式算 κ
   summarize_table1.py  A：彙整 Table 1
   analyze_rq1.py       A：RQ1 的表格、熱度圖、統計檢定
+  select_adaptive_n.py A：在 RQ1 pilot 上依任務群組選 (n, α)
+  clip_b_metrics.py    A：CLIP ViT-B/16 版 CS（和論文同尺度）
+  quality_metrics.py   A：ImageReward、HPS v2、aesthetic（在 .venv_metrics 跑）
+  report_table1.py     A：Table 1 和論文並排
+  judge_agreement.py   人工標註 vs 自動判斷（κ）
+  run_all_a.sh, run_final_a.sh  A 組全部實驗的 GPU 佇列
+  make_report_a.py     A：把 results/ 收進 reports/
 tests/                 32 項測試（docs/TESTS.md）
 docs/
   API.md               ★ B 組必讀：介面、圖層語意、計時欄位、參數經驗值
   IMPLEMENTATION_NOTES.md  論文沒寫清楚的地方怎麼決定、baseline 和指標的定義、VLM 校準
   TESTS.md             每項測試證明什麼、實測數字
-  EXPERIMENTS_A.md     A 組實驗的執行步驟與預估時間
+  EXPERIMENTS_A.md     A 組實驗的執行步驟、設定、實際花費
+reports/               ★ A 組最終結果：數據 CSV、統計表、圖表、範例圖（進 git）
 data/                  資料集（不進 git）
-out/, results/         輸出（不進 git，可重新產生）
+out/, results/         原始輸出與全部圖片（不進 git，可重新產生；索引見 reports/README.md）
 ```
 
 建議 B 組的程式放在新的資料夾（例如 `layers/`、`ui/`、`scripts/b_*.py`），不要改動 `ldb/` 裡的檔案，這樣兩組不會衝突。
 
-## 7. 進度與已知限制
+## 7. 進度與結果
 
-- [x] 編輯 pipeline：每次編輯 0.23 秒（n = 8，RTX 4090），論文報告 0.25 秒。
+- [x] 編輯 pipeline：每次編輯 0.24 秒（n = 8，RTX 4090），論文報告 0.25 秒。
 - [x] API、圖層串接、自動重新反轉、計時欄位；32 項測試通過。
-- [x] BLD 和 BrushNet baseline、評估指標、VLM 判斷器。
-- [x] Table 1、α 調參、RQ1 腳本，已在 toy 資料上從頭到尾跑通。
-- [x] PIE-Bench 原始資料已取得並驗證（來源與下載指令見 [data/README.md](data/README.md)）。
-- [x] 論文逐句對照（arXiv LaTeX 原始碼）：照字面修正 Eq. 3 的 W；其他差異和判斷見 IMPLEMENTATION_NOTES 第 2.5 節。
-- [x] tune split（20 筆）：α 調參在 n = 8 / 13 / 18 都跑完，eta 對照也跑完（結果見 EXPERIMENTS_A.md 第 1 節）。
-- [ ] VLM 判斷：2026-12-13 起用部分放 CPU 模式在跑（全部約 8,700 張，約 3.5 小時）。
-- [ ] Table 1：pilot 60 筆 → final 620 筆（LDB n = 8 和 n = 18 兩種設定、BLD、BrushNet）。
-- [ ] RQ1：pilot → final，加上統計分析。
-- [ ] 人工盲標 60 筆，校準 VLM 判斷器（Cohen's κ），需要組員一起做。
+- [x] BLD 和 BrushNet baseline、評估指標（CLIP ViT-L/14 和 ViT-B/16、LPIPS、PSNR、ImageReward、HPS v2、aesthetic）、VLM 判斷器。
+- [x] PIE-Bench 原始資料已取得並驗證；論文逐句對照（IMPLEMENTATION_NOTES 第 2.5 節）。
+- [x] α 調參（tune split）、eta 對照。
+- [x] **Table 1**：PIE-Bench final 620 張，6 種方法（BLD、BrushNet、4 種 LDB 設定）。
+- [x] **RQ1**：final 200 張 × 25 種 (n, α) = 5,000 張，加上統計檢定和 logistic regression。
+- [x] 人工標註 185 張，驗證判斷器（RQ1 上 κ = 0.82）。
 
-**目前最重要的發現：** 照論文設定（n = 8）在 PIE-Bench 真實圖片上，背景保留和論文一樣好，但編輯幾乎沒有發生（CS-D 7.1，論文 16.74）。n = 18 時，數字和看圖都接近論文的描述。所以 B 組的預設請用 **n = 18、α = 0.5**（API.md 第 6 節）。
+**所有數字、圖表、範例圖都在 [reports/README.md](reports/README.md)。** 重點：
+
+| | 成功率（strict） | ImageReward ×100 | 背景 LPIPS ×100 | 秒／次 |
+|---|---|---|---|---|
+| BLD | 0.68 | 73.9 | 2.06 | 0.67 |
+| BrushNet | 0.70 | 82.5 | 3.29 | 0.96 |
+| LDB n = 8、α = 0.5（論文設定） | **0.08** | 13.6 | 2.08 | 0.24 |
+| LDB n = 18、α = 0.5 | 0.49 | 67.8 | 2.28 | 0.48 |
+| *論文 LDB* | – | *86.0* | *1.91* | *0.25* |
+
+- **照論文設定重現不出論文的編輯效果。** 背景保留和速度一致，但 n = 8 時編輯幾乎沒發生。
+- **n = 18 時 LDB 才堪用，但仍輸給同 backbone 的 BLD 和 BrushNet。**
+- **RQ1：** 成功率主要由 n 決定（n = 23、α = 0.5 時 0.60；n = 8 時最多 0.20）；α 越大、遮罩越大越容易失敗。
+
+**B 組的預設請用 n = 18、α = 0.5**（API.md 第 6 節）。物件類編輯想要更穩可以用 n = 23，代價是每次約 0.6 秒。
 
 已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
 
-- **α 太大或 n 太小會出現彩色碎片（confetti）。** n = 8 在真實圖片上幾乎改不動，建議用 n = 18、α = 0.5。
+- **α 太大或 n 太小會出現彩色碎片（confetti）。**
 - **α 很大時遮罩外也會有輕微色偏**（約 3–8/255）。latent 層級的遮罩外是完全不變的，色偏來自 VAE decoder，是方法本身的性質。
-- **真實照片經過反轉再重建，背景誤差約 4/255**（DDIM 反轉的固有誤差），背景 LPIPS 可能比論文的 1.91 差。
-- **VLM 判斷器的成功分數貼近門檻 0.5**，要用人工標註校準（EXPERIMENTS_A.md 有說明）。
+- **真實照片經過反轉再重建，背景誤差約 4/255**（DDIM 反轉的固有誤差）。
+- **成功判斷靠 VLM（`success_strict`）：** RQ1 上和人工一致（κ 0.82），Table 1 上中等（κ 0.55），對 baseline 偏寬。

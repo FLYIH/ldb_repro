@@ -105,7 +105,18 @@ v2 對「只有一點點改變」的圖仍會誤判。因此另外記錄 `dmask`
 
 注意：dmask 門檻 0.1 是看 tune 資料定的，這 77 張有一部分和定門檻的資料重疊，數字偏樂觀。剩下的誤判主要是「有改但改錯」或「只改一點」。**組員盲標仍是必要的獨立驗證**，報告時 `success_vlm` 和 `success_strict` 都列。
 
-**待做：** 用 tune 和 pilot split 各抽 30 張做人工標註，報告 VLM 和人工的一致率。這是 G9 等級的信度證據，也要放進期末報告。CLIP margin（`success` 欄位，閾值 1.0）保留為輔助指標。
+**2026-12-13 人工標註驗證（獨立於上面的 77 張）。** 一位組員用 `scripts/review_server.py` 標了 185 張（`results/human_labels.csv`，備份在 `reports/data/human_labels.csv`），扣掉「不確定」後計算，腳本是 `scripts/judge_agreement.py`，結果在 `reports/tables/judge_agreement.md`：
+
+| 資料 | 張數 | CLIP margin κ | VLM v2 κ | **strict κ** | strict 一致率 | strict precision / recall |
+|---|---|---|---|---|---|---|
+| RQ1 final（各 n、α 平均分散） | 84 | 0.21 | 0.77 | **0.82** | 0.93 | 0.83 / 0.90 |
+| Table 1 final（id 8–23，全是 random 類型） | 43 | 0.35 | 0.39 | 0.55 | 0.77 | 0.66 / 1.00 |
+| tune（定 dmask 門檻用的資料，不算獨立） | 43 | 0.09 | 0.51 | −0.09 | 0.84 | 0.00 / 0.00 |
+
+- **RQ1 上 strict 和人工幾乎一致（κ 0.82），採用 `success_strict` 為主判準。** CLIP margin 接近亂猜，只當輔助。
+- **Table 1 上只有中等一致，誤差集中在 BLD**：BLD 6/14 張被判成功、人工判失敗；BrushNet 1/15；LDB 3/14。判斷器對 baseline 偏寬，所以 Table 1 中 baseline 的成功率可能**高估**，LDB 輸給 baseline 的結論不受影響（方向只會更明顯）。這幾張的圖見 `reports/fig/judge_disagreements_table1.jpg`。
+- **tune 上人工只判 4 張成功**，都是 n = 8 的細微改變（dmask 0.06–0.10），被 dmask ≥ 0.1 擋掉，所以 κ 為負。代表人工對「細微但真的改了」比 strict 寬鬆；這組張數太少，不下結論。
+- **限制：** 標註時沒有開盲審（185 筆只有 1 筆盲審），看得到自動分數；只有一位標註者，沒有人和人之間的一致度可比；Table 1 的 43 張是連續的 id，不是隨機抽樣。
 
 ## 5. 已觀察到的現象（給 RQ1 參考）
 

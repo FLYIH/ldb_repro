@@ -1,0 +1,8 @@
+{
+ "alpha": 1.25,
+ "n": 8,
+ "rule": "max success; ties (1 item) -> min LPIPS_bg",
+ "success_key": "success",
+ "split": "tune",
+ "n_items": 20
+}
