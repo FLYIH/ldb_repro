@@ -70,6 +70,10 @@ python -m group_b.scripts.magicbrush_stats      # 重疊統計和檢查用的對
 - dev 沒有圖片描述，只有編輯指令。
 - 少數遮罩標錯位置（例如 test 的 160864 第 2 輪），挑案例時要看圖。
 
+## 實驗結果
+
+[Google Drive：ldb_result](https://drive.google.com/drive/folders/1BYk6HhKxXgcYF8GXoWBHMj-zRJwcsXOB?usp=sharing)
+
 ## 檔案
 
 ```
