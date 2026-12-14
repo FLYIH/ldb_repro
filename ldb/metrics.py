@@ -22,12 +22,12 @@ def _arr(img):
 
 
 class Evaluator:
-    def __init__(self, device="cuda"):
+    def __init__(self, device="cuda", clip_id=CLIP_ID):
         from transformers import CLIPModel, CLIPProcessor
         from torchmetrics.image.lpip import LearnedPerceptualImagePatchSimilarity
         self.device = device
-        self.clip = CLIPModel.from_pretrained(CLIP_ID).to(device).eval()
-        self.proc = CLIPProcessor.from_pretrained(CLIP_ID)
+        self.clip = CLIPModel.from_pretrained(clip_id).to(device).eval()
+        self.proc = CLIPProcessor.from_pretrained(clip_id)
         self.lpips = LearnedPerceptualImagePatchSimilarity(net_type="squeeze").to(device)
 
     @torch.no_grad()

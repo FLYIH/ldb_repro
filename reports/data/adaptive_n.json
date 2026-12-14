@@ -1,0 +1,35 @@
+{
+ "source": "results/rq1_pilot",
+ "success_key": "success_strict",
+ "rule": "per group: cells within 1 item of best -> min n -> max success -> min LPIPS_bg",
+ "map": {
+  "attribute": {
+   "n": 18,
+   "alpha": 0.25,
+   "success": 0.611,
+   "best_cell_success": 0.667,
+   "items": 18
+  },
+  "object": {
+   "n": 18,
+   "alpha": 0.5,
+   "success": 0.833,
+   "best_cell_success": 1.0,
+   "items": 6
+  },
+  "structural": {
+   "n": 18,
+   "alpha": 0.5,
+   "success": 0.5,
+   "best_cell_success": 0.667,
+   "items": 6
+  },
+  "default": {
+   "n": 23,
+   "alpha": 0.75,
+   "success": 0.733,
+   "best_cell_success": 0.733,
+   "items": 30
+  }
+ }
+}

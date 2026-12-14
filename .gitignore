@@ -1,5 +1,6 @@
 # conda 環境（每個人自己建，見 README）
 .conda/
+.venv_metrics/
 __pycache__/
 *.pyc
 .pytest_cache/

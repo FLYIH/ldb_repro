@@ -36,7 +36,7 @@ def main():
 
 def select(a):
     df = pd.read_csv(f"{a.out}/grid.csv"); items = df["id"].unique()
-    key = "success_vlm" if "success_vlm" in df else "success"
+    key = next(k for k in ["success_strict", "success_vlm", "success"] if k in df)
     df["success"] = df[key].astype(str).str.lower().eq("true")
     g = df.groupby("alpha").agg(success=("success", "mean"), LPIPS_bg=("LPIPS_bg", "mean"), CS_L=("CS_L", "mean"), margin=("margin", "mean"))
     best = g["success"].max(); cand = g[g["success"] >= best - 1.0 / len(items)]

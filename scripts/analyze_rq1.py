@@ -13,7 +13,7 @@ import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from scipy import stats
 
 d = sys.argv[1]; df = pd.read_csv(f"{d}/rows.csv")
-KEY = "success_vlm" if "success_vlm" in df else "success"          # VLM judge is the primary success criterion
+KEY = next(k for k in ["success_strict", "success_vlm", "success"] if k in df)   # strict VLM judge is primary (judge_vlm.py)
 df["success_clip"] = df["success"]; df["success"] = df[KEY].astype(str).str.lower().eq("true").astype(int)
 out = [f"# RQ1 analysis ({d})", "", f"success criterion: {KEY}", "", f"items: {df['id'].nunique()}  rows: {len(df)}  groups: " +
        ", ".join(f"{g}={n}" for g, n in df.groupby('group')['id'].nunique().items()), ""]
