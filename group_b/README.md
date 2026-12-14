@@ -90,6 +90,7 @@ scripts/sheet_rq2.py         RQ2 的對照圖，給人工檢查
 scripts/run_rq3.py           RQ3 計時（GPU 必須空閒）
 scripts/analyze_rq3.py       RQ3 統計：總時間、損益兩平點、重建成本
 cases/                       固定的案例（rq2_cases）、調參案例（dev_cases）、實驗設定（rq2_protocol、rq3_protocol）
+tables/                      RQ2 和 RQ3 的統計表
 tests/test_layers_logic.py   圖層邏輯（CPU，不需要模型）
 tests/test_server.py         編輯器的 HTTP 介面（CPU）
 tests/test_layers_gpu.py     真實模型，和 A 組的結果比對

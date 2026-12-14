@@ -1,10 +1,13 @@
 """Tables for an RQ3 run (see run_rq3.py).  No GPU needed.
 
-  python -m group_b.scripts.analyze_rq3 DIR [--allow-busy]        writes summary.md
+  python -m group_b.scripts.analyze_rq3 DIR [--allow-busy] [--max-load 48]        writes summary.md, or summary_load48.md
 
 Times are averaged over the repeats of a case; 95% CI = 1000 bootstrap resamples of the cases.
 Break-even = first number of attempts from which the CI of the time saved stays above 0, and the mean saving above 2% of the other method's total, up to the last attempt.  (At 1 attempt some methods do
-exactly the same work; the 2% keeps timing noise from counting as a saving.)"""
+exactly the same work; the 2% keeps timing noise from counting as a saving.)
+
+--max-load N leaves out sessions that ended with a 1-minute CPU load above N (use the number of cores: above it, other
+people's jobs slow the timed process down although the GPU is free).  Every case must keep at least one repeat."""
 import argparse, json, os
 import numpy as np, pandas as pd
 from group_b.scripts.analyze_rq2 import N_BOOT, ratio_ci
@@ -25,19 +28,27 @@ def table(f, title, head, rows):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--allow-busy", action="store_true"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("run"); ap.add_argument("--allow-busy", action="store_true")
+    ap.add_argument("--max-load", type=float); a = ap.parse_args()
     d = pd.read_csv(f"{a.run}/rows.csv", dtype={"id": str}); r = pd.read_csv(f"{a.run}/rebuild.csv", dtype={"id": str}); s = json.load(open(f"{a.run}/setting.json"))
     key = ["scenario", "method", "id", "repeat", "attempt"]
     if d.duplicated(key).any(): raise SystemExit("rows.csv has duplicates")
     if r.duplicated(["scenario", "method", "id", "repeat", "depth", "position"]).any(): raise SystemExit("rebuild.csv has duplicates")
     bad = d["other_procs"] != 0
     if bad.any() and not a.allow_busy: raise SystemExit(f"{bad.sum()} of {len(d)} rows were timed on a shared GPU and are not valid; use --allow-busy only to test this script")
+    note, name = "", "summary.md"
+    if a.max_load:
+        ses = key[:-1]; hot = d[d["load"] > a.max_load]; before = d.groupby(key[:3]).ngroups
+        note = f" {hot.groupby(ses).ngroups} of {d.groupby(ses).ngroups} sessions left out because the CPU load was above {a.max_load:g}."
+        gone = pd.MultiIndex.from_frame(hot[ses].drop_duplicates()); name = f"summary_load{a.max_load:g}.md"
+        d, r = (x[~pd.MultiIndex.from_frame(x[ses]).isin(gone)].copy() for x in (d, r)); bad = d["other_procs"] != 0
+        if d.groupby(key[:3]).ngroups != before: raise SystemExit("a case would lose all its repeats; time it again")
     d = d.sort_values(key); d["total"] = d["init_sec"] + d["sec"]; d["total"] = d.groupby(key[:-1])["total"].cumsum()
     c = d.groupby(["scenario", "method", "id", "attempt"])[["total", "init_sec", "sec", "edit_sec", "invert_sec"]].mean()
     T = {k: x["total"].unstack("attempt").droplevel(["scenario", "method"]) for k, x in c.groupby(level=["scenario", "method"])}   # cases x attempts
     Ks = [k for k in (1, 5, 10, 20) if k <= s["edits"]]; cell = lambda v, j: f"{v[0][j]:.2f} [{v[1][j]:.2f}, {v[2][j]:.2f}]"
-    with open(f"{a.run}/summary.md", "w", encoding="utf-8") as f:
-        print(f"# RQ3 summary\n\n{s['gpu']}, N = 25, n = {s['n']}, alpha = {s['alpha']}, {d['repeat'].nunique()} repeats. Seconds, 95% CI over cases.", file=f)
+    with open(f"{a.run}/{name}", "w", encoding="utf-8") as f:
+        print(f"# RQ3 summary\n\n{s['gpu']}, N = 25, n = {s['n']}, alpha = {s['alpha']}, {d['repeat'].nunique()} repeats. Seconds, 95% CI over cases.{note}", file=f)
         if bad.any(): print("\n**NOT VALID: timed on a shared GPU.**", file=f)
         for scen, (ours, others) in PAIRS.items():
             if (scen, ours[0]) not in T: continue
@@ -72,7 +83,7 @@ def main():
             table(f, f"retry: edit success, % ({col}" + ("; CLIP, auxiliary only)" if col == "success" else ")"), ["method", "per attempt"] + [f"at least one in {k}" for k in Ks], rows)
             print("\n`reinvert` gives the same images as `reuse`. `full_regen` does not keep the background, and all its attempts give the same image.", file=f)
         else: print("\nEdit success: not scored yet (run_rq3 --score, then scripts/judge_vlm.py images.csv).", file=f)
-    print(open(f"{a.run}/summary.md", encoding="utf-8").read())
+    print(open(f"{a.run}/{name}", encoding="utf-8").read())
 
 
 if __name__ == "__main__":
