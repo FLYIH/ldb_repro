@@ -32,6 +32,13 @@ def mask_decode(enc, shape=(512, 512), pie_border=False):
     return m
 
 
+def phrase(p):
+    """The edited words of a PIE-Bench editing_prompt ('a painting of a [pig] with red eyes' -> 'pig');
+    the whole cleaned prompt when there are no brackets."""
+    b = re.findall(r"\[(.*?)\]", p)
+    return " ".join(x.strip() for x in b if x.strip()) or clean(p)
+
+
 def clean(p):
     return re.sub(r"\s+", " ", p.replace("[", "").replace("]", "")).strip()
 
@@ -55,6 +62,7 @@ class PIEBench:
         e = self.meta[k]
         img = Image.open(os.path.join(self.root, "annotation_images", e["image_path"])).convert("RGB").resize((512, 512))
         return dict(id=k, image=img, src_prompt=clean(e["original_prompt"]), tgt_prompt=clean(e["editing_prompt"]),
+                    edit_phrase=phrase(e["editing_prompt"]),
                     instruction=e.get("editing_instruction", ""), type_id=e["editing_type_id"],
                     type=TYPES[e["editing_type_id"]], group=TASK_GROUP.get(e["editing_type_id"]),
                     blended_word=e.get("blended_word", ""), mask=mask_decode(e["mask"]),

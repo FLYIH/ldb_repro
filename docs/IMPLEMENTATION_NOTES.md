@@ -32,13 +32,15 @@
 | 2 | Algorithm 1 噪聲注入、blending 公式 | 相同（測試逐位元驗證） | 一致 |
 | 3 | b = N − 2 | 相同 | 一致 |
 | 4 | Eq. 3 的 W = 512 | 原本用 64 | **已修正為 512** |
-| 5 | 反轉用 Direct Inversion | DDIM inversion | 可容忍。LDB 只用反轉軌跡上的 Z_r、Z_b，Direct Inversion 的 source branch 就是反轉軌跡；它的修正項是給 prompt-to-prompt 的 attention 注入用的，LDB 用不到 |
+| 5 | 反轉用 Direct Inversion | DDIM inversion（無 CFG，用來源 prompt） | **等價（2026-12-13 對照官方程式碼確認）。** cure-lab/PnPInversion 的 `inversion.py` 也是無 CFG 的 DDIM inversion；編輯時 `p2p_guidance_forward.py` 只把修正項加在 source branch（`latents[:1]+noise_loss[:1]`），使 source branch 每步都等於反轉 latent z*，target branch 不加。LDB 快取的 Z_r、Z_b 正是 z*_r、z*_b，編輯路徑相當於 target branch，所以兩者數值相同。另外 toy 測試用的是生成圖（軌跡完全精確），n = 8 一樣改不動狗 → 貓，可見 n = 8 的問題和反轉無關 |
 | 6 | Algorithm 1 寫 DM(Z′_i, P′, i, **S′**)，把 seed 傳給去噪 | DDIM eta = 0（新增 `eta` 參數可以切換） | 有歧義。**已實測（tune 20 筆，`results/eta_check/`）：** n = 8 改用 eta = 1 時，碎片稍微減少，CS_L 從 20.8 升到 21.9；但貓還是沒變老虎、魚也沒變鯊魚，n = 8 依然改不動。這個假設救不了 n = 8，所以預設維持 eta = 0 |
 | 7 | Z′₀ ~ N(0, σ²I) 的 σ 沒有定義 | σ = 1 | 可容忍。σ 只是 α 的整體倍率，我們會在 tune split 上掃 α |
 | 8 | CFG scale 沒寫 | 7.5 | 論文沒寫，只能用慣例值 |
 | 9 | Table 1 的 LDB 用 n = 8；user study「n = 5」 | n = 8 時在 PIE-Bench 真實圖片上幾乎改不動；n = 13–18 才有效 | **重現差異**，見 EXPERIMENTS_A.md。論文自己的 r ablation 也說 r = 12（n = 13）的 HPS 最好 |
 | 10 | PIE-Bench 的 PSNR 是 172–185 | 我們用標準算法，約 40 | 論文的 PSNR 算法不標準，沒辦法照著算，**PSNR 不跟論文比**。LPIPS、CS、CS-L、CS-D 是標準算法，可以比 |
 | 11 | 每次編輯 0.25 s（n = 8，RTX 4090） | 0.23 s | 一致 |
+| 12 | 附錄的 PIE-Bench 範例圖，LDB 的編輯 prompt 標成短詞（"pig"、"leopard"、"a foggy day"），正好是 PIE-Bench `editing_prompt` 方括號內的字 | 預設用整句目標描述；`run_table1.py --prompt phrase` 改用方括號內的字 | **已實測（2026-12-14，pilot 60 張）：不是差異來源。** n = 8 成功率 0.067 → 0.067，n = 18 0.55 → 0.48。見 reports/tables/prompt_phrase_test.md |
+| 13 | 第 4 節只說「n = 8」用於計時；品質數字的設定只寫 "default editing settings" | Table 1 跑 n = 8，另外跑 n = 18 和依任務選 n | **論文附錄自己的 8 張 PIE-Bench 輸出和我們 n = 18 的結果幾乎相同，和 n = 8 不同**（reports/fig/paper_vs_ours.jpg）。推測論文的品質數字不是 n = 8 下量的，但論文沒寫，無法確認 |
 
 ## 3. Baseline，全部使用同一個 backbone、DDIM、N = 25
 
@@ -72,7 +74,52 @@
 | Qwen2.5-VL-3B | 成功 0.50–0.56、失敗 0.34–0.48，分不開，**不採用** |
 | Qwen2.5-VL-7B | 16 格中 15 格和人工標註一致。碎片 0.14–0.40；成功 0.52–0.64；原圖對自己 0.46。唯一不一致的是「帶貓紋的狗」（n = 13, α = 0.25），本來就有爭議 |
 
-**待做：** 用 tune 和 pilot split 各抽 30 張做人工標註，報告 VLM 和人工的一致率。這是 G9 等級的信度證據，也要放進期末報告。CLIP margin（`success` 欄位，閾值 1.0）保留為輔助指標。
+**2026-12-13 修正：改用編輯指令發問（prompt v2）。** 在 PIE-Bench 上檢查 v1（拿來源 caption 和目標 caption 問）時發現，它會把「沒改」判成成功。原因是 PIE-Bench 的目標 caption 描述整張圖，沒改的圖本來就大致符合。v2 改為把 PIE-Bench 的 `editing_instruction`（例如 "Make the background dark"）給 VLM，並明說「相關部分和原圖一樣就答 No」。沒有指令時（例如 toy 測試）仍用 v1。
+
+tune split 上的對照（7B，門檻 0.5；標註是我們看圖判的，n = 46）：
+
+| 組別 | 張數 | v1 正確 | v2 正確 |
+|---|---|---|---|
+| n = 18, α 0.5（7 成功、12 失敗，1 張有爭議剔除） | 19 | 0.58 | 0.84 |
+| n = 8, α 0.25，看過確定沒改的 | 7 | 0.00 | 0.43 |
+| 原圖對自己（一定是失敗） | 20 | 0.60 | 0.95 |
+| 合計 | 46 | 0.50 | 0.83 |
+| n = 8, α 1.25（碎片，未逐張標）判成功的比例 | 20 | 0.00 | 0.00 |
+
+v2 對「只有一點點改變」的圖仍會誤判。因此另外記錄 `dmask` 欄位：PIE-Bench 遮罩內 |編輯後 − 原圖| 的平均（RGB 值在 0–1）。上面的資料中，判為成功的 7 張 dmask 都 ≥ 0.116，n = 8 沒改的 7 張都 < 0.08，原圖是 0。要不要加「dmask ≥ 0.1 才算成功」的門檻，等人工標註後再決定，不拿這 46 張來定門檻（避免過擬合）。`p_vlm_v1` 欄位保留舊分數供對照。
+
+**2026-12-13 再修正：加雜訊題，主判準改為 `success_strict`。** v2 判完 RQ1 final 後，隨機抽 24 張「成功」看圖，只有約一半真的成功（物件 6/8、結構 3/8、屬性 2–3/8）；結構類 n = 4 判為成功的前 8 張全部是失敗。誤判有兩種：
+1. **沒改**：dmask 小，可用變化量擋。
+2. **雜訊碎片**：指令放進問題後，VLM 會把彩色碎片當成「開花的樹」「變成機器人」。dmask 大，擋不掉。
+
+因此加了一題**只看編輯後圖片、不給指令**的雜訊題（`p_art`）：碎片圖 0.87–0.98，乾淨的圖幾乎都 ≤ 0.07。主判準改為
+
+`success_strict = (p_vlm ≥ 0.5) 且 (p_art < 0.5) 且 (dmask ≥ 0.1)`
+
+在 77 張我們看圖標過的影像上（tune 46 張 + RQ1 抽查 31 張；樣本刻意多抽「VLM 判成功」的，所以 precision 偏難）：
+
+| 規則 | 正確率 | precision | recall |
+|---|---|---|---|
+| v2 | 0.64 | 0.39 | 1.00 |
+| v2 + dmask | 0.81 | 0.55 | 1.00 |
+| v2 + 雜訊題 | 0.74 | 0.47 | 1.00 |
+| **v2 + 雜訊題 + dmask（success_strict）** | **0.91** | **0.72** | **1.00** |
+
+注意：dmask 門檻 0.1 是看 tune 資料定的，這 77 張有一部分和定門檻的資料重疊，數字偏樂觀。剩下的誤判主要是「有改但改錯」或「只改一點」。**組員盲標仍是必要的獨立驗證**，報告時 `success_vlm` 和 `success_strict` 都列。
+
+**2026-12-13 人工標註驗證（獨立於上面的 77 張）。** 一位組員用 `scripts/review_server.py` 標了 185 張（`results/human_labels.csv`，備份在 `reports/data/human_labels.csv`），扣掉「不確定」後計算，腳本是 `scripts/judge_agreement.py`，結果在 `reports/tables/judge_agreement.md`：
+
+| 資料 | 張數 | CLIP margin κ | VLM v2 κ | **strict κ** | strict 一致率 | strict precision / recall |
+|---|---|---|---|---|---|---|
+| RQ1 final（各 n、α 平均分散） | 84 | 0.21 | 0.77 | **0.82** | 0.93 | 0.83 / 0.90 |
+| Table 1 final（id 8–23，全是 random 類型） | 43 | 0.40 | 0.45 | 0.63 | 0.81 | 0.72 / 1.00 |
+| tune（定 dmask 門檻用的資料，不算獨立） | 43 | 0.09 | 0.51 | −0.09 | 0.84 | 0.00 / 0.00 |
+
+- **RQ1 上 strict 和人工幾乎一致（κ 0.82），採用 `success_strict` 為主判準。** CLIP margin 接近亂猜，只當輔助。
+- **Table 1 上一致度中等偏高，判斷器偏寬**：8 張被判成功、人工判失敗（BLD 4/14、LDB 3/14、BrushNet 1/15），沒有漏判。這 43 張上人工判的成功率是 BLD 0.50、BrushNet 0.80、LDB（n = 8）0.14，判斷器則是 0.79、0.87、0.36。所以 Table 1 的成功率整體偏高，但 LDB 落後 baseline 的結論不變，在人工標註下差距反而更大。這幾張的圖見 `reports/fig/judge_disagreements_table1.jpg`。
+- 2026-12-14 複查：BLD id 19、20 由失敗改判成功（新增的列在 `human_labels.csv`，note 欄寫 re-check），id 10 維持失敗。上表已是複查後的數字。
+- **tune 上人工只判 4 張成功**，都是 n = 8 的細微改變（dmask 0.06–0.10），被 dmask ≥ 0.1 擋掉，所以 κ 為負。代表人工對「細微但真的改了」比 strict 寬鬆；這組張數太少，不下結論。
+- **限制：** 標註時沒有開盲審（185 筆只有 1 筆盲審），看得到自動分數；只有一位標註者，沒有人和人之間的一致度可比；Table 1 的 43 張是連續的 id，不是隨機抽樣。
 
 ## 5. 已觀察到的現象（給 RQ1 參考）
 
