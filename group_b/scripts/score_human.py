@@ -1,4 +1,4 @@
-"""python reports_b/review/score.py human_labels.csv"""
+"""python group_b/scripts/score_human.py human_labels.csv"""
 from pathlib import Path
 import argparse
 import pandas as pd
@@ -26,7 +26,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('labels',type=Path)
     args=parser.parse_args()
-    folder=Path(__file__).resolve().parents[1]/'tables'
+    folder=Path(__file__).resolve().parents[2]/'reports_b'/'tables'
     result,diff=score(pd.read_csv(folder/'review_key.csv'),pd.read_csv(args.labels))
     result.to_csv(folder/'human_agreement.csv',index=False)
     diff.to_csv(folder/'human_vlm_disagreements.csv',index=False)

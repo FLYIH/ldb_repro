@@ -117,8 +117,8 @@ def export(img):
             key.append([i,j,sid,seed,m,row.kind,task,int(row.VLM),int(row.CLIP),int(row.strict)])
         cards.append([photos,prompts])
     pd.DataFrame(key,columns='card q id seed reuse kind task VLM CLIP strict'.split()).to_csv(tables/'review_key.csv',index=False)
-    template=(root/'review/template.html').read_text(encoding='utf8')
-    (root/'review/start.html').write_text(template.replace('/*DATA*/[]',json.dumps(cards).replace('</','<\\/')),encoding='utf8')
+    template=(root.parent/'group_b/review/template.html').read_text(encoding='utf8')
+    (root.parent/'group_b/review/start.html').write_text(template.replace('/*DATA*/[]',json.dumps(cards).replace('</','<\\/')),encoding='utf8')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()

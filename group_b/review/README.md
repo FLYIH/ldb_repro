@@ -1,21 +1,21 @@
 # RQ2 人工驗證
 
-第一輪完整標註保存在 `human_labels_1.csv`。重算本次報告請在專案根目錄執行 `python reports_b/review/score.py reports_b/review/human_labels_1.csv`。新一輪評分請另存檔名，保留第一輪原始紀錄。
+第一輪完整標註保存在 [human_labels_1.csv](../../reports_b/data/human_labels_1.csv)。重算本次報告請在專案根目錄執行 `python group_b/scripts/score_human.py reports_b/data/human_labels_1.csv`。新一輪評分請另存檔名，保留第一輪原始紀錄。
 
 **只發 [start.html](start.html) 給評分者**。在本機用 Chrome 或 Edge 開啟即可，不需要伺服器或 GPU。頁面內含 40 組 JPEG 對照圖。請在看到模型分數、方法名稱和失敗分析前獨立填寫。
 
 1. 對照原圖與四個狀態。點圖放大，每題只判斷題目所指的那一張。英文是目標描述。物件與關鍵屬性清楚可辨才算有出現。只有碎片、色塊，或只符合部分關鍵屬性時選否。
 2. 第 4 題的「是」指原 L1 目標已消失。即使 L1 一開始就沒成功，仍按當前畫面作答。分析會另算以初次成功為條件的保留率。其餘題目「是」都代表該目標可見。
 3. 遇到疑義先跳過，利用「找未答題」回看。如需第二人複核，先各自完成，再記錄裁決。不要查看模型答案來決定。請在同一台電腦、同一瀏覽器完成並定期下載 CSV。下載只供留存與計分，網頁不提供 CSV 匯入。
-4. 確認 280/280 後下載 human_labels.csv，放進 reports_b/review/。若多人參與，請分開保存各自的檔案。建議由一人完整盲評，第二人獨立複核疑義或另做一輪。下方指令一次分析一份完整標註，再跑會覆寫前次的統計表。
+4. 確認 280/280 後下載 human_labels.csv，放進 reports_b/data/。若多人參與，請分開保存各自的檔案。建議由一人完整盲評，第二人獨立複核疑義或另做一輪。下方指令一次分析一份完整標註，再跑會覆寫前次的統計表。
 
 從專案根目錄執行：
 
 ```bash
-python reports_b/review/score.py reports_b/review/human_labels.csv
+python group_b/scripts/score_human.py reports_b/data/human_labels.csv
 ```
 
-程式檢查題號、重複及缺漏，輸出 tables/human_agreement.csv（整體和分題的一致率、Cohen’s κ、precision、recall、TP/FP/FN/TN）與 tables/human_vlm_disagreements.csv（供複核）。未定義指標留空。第 4 題已自動反向，人工不必再轉換。
+程式檢查題號、重複及缺漏，輸出 reports_b/tables/human_agreement.csv（整體和分題的一致率、Cohen’s κ、precision、recall、TP/FP/FN/TN）與 reports_b/tables/human_vlm_disagreements.csv（供複核）。未定義指標留空。第 4 題已自動反向，人工不必再轉換。
 
 ## 抽樣與報告
 

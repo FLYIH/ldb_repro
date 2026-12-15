@@ -2,6 +2,8 @@
 
 **目前進度、決定和發現見 [PROGRESS.md](PROGRESS.md)。**
 
+RQ2 人工驗證請看[標註工具與操作說明](review/README.md)。[評分程式](scripts/score_human.py)讀取[第一輪標註](../reports_b/data/human_labels_1.csv)，統計結果收錄於 [B 組報告](../reports_b/README.md)。
+
 B 組的程式、測試和文件全部在 `group_b/`，只 import `ldb/`，不修改它。輸出放 `out/group_b/`（不進 git）。
 
 **對 A 組檔案的改動：無。** 之後若有改動，會列在這裡（檔案、原因、日期）。

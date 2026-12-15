@@ -8,7 +8,7 @@
 
 **快取在哪裡最省時間？** 同一層換 seed 重試 20 次，Reuse 比每次反轉少 26.01 秒（42.7%）。重疊堆疊 20 層時，Auto 反覆反轉，耗時接近每次重新反轉。**計時硬體為 RTX 2080 Ti**，以下是同卡比較。若須與 A 組 4090 對照，仍缺同硬體計時。
 
-[完整 RQ2 表](data/rq2/summary.md) · [完整 RQ3 表](data/rq3/summary.md) · [人工盲評說明](review/README.md) · [失敗案例](#失敗案例與判斷器限制)
+[完整 RQ2 表](data/rq2/summary.md) · [完整 RQ3 表](data/rq3/summary.md) · [人工盲評說明](../group_b/review/README.md) · [失敗案例](#失敗案例與判斷器限制)
 
 ## RQ2｜隱藏或修改第一層，第二層會如何變化？
 
@@ -87,7 +87,7 @@
 
 修改後 L2 失敗的 22 組中，19 組（86.4%）在修改前已失敗。僅看修改後的失敗總數，容易高估重建過程造成的損失。此抽查含配對與重複畫面，280 題來自 20 個案例，整體判成功比例不可直接當成整個任務的成功率，也無法估計不同標註者之間的一致性。
 
-[人工標註](review/human_labels_1.csv) · [分題統計](tables/human_agreement.csv) · [58 筆 VLM 分歧](tables/human_vlm_disagreements.csv) · [評分方式](review/README.md)
+[人工標註](data/human_labels_1.csv) · [分題統計](tables/human_agreement.csv) · [58 筆 VLM 分歧](tables/human_vlm_disagreements.csv) · [評分方式](../group_b/review/README.md)
 
 ## RQ3｜快取能省多少時間？
 
@@ -135,4 +135,4 @@ python -m group_b.scripts.analyze_rq3 reports_b/data/rq3
 python reports_b/build.py
 ```
 
-如需重建盲評頁，最後一行加上 `--img ../ldb_repro_backup_3d47a5e/ldb_result/rq2_final/img`。診斷圖和負載敏感性表為固定附件。重算人工一致率請執行 `python reports_b/review/score.py reports_b/review/human_labels_1.csv`。
+如需重建盲評頁，最後一行加上 `--img ../ldb_repro_backup_3d47a5e/ldb_result/rq2_final/img`。診斷圖和負載敏感性表為固定附件。重算人工一致率請執行 `python group_b/scripts/score_human.py reports_b/data/human_labels_1.csv`。
