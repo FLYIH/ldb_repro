@@ -1,5 +1,7 @@
 # RQ2 人工驗證
 
+第一輪完整標註保存在 `human_labels_1.csv`。重算本次報告請在專案根目錄執行 `python reports_b/review/score.py reports_b/review/human_labels_1.csv`。新一輪評分請另存檔名，保留第一輪原始紀錄。
+
 **只發 [start.html](start.html) 給評分者**。在本機用 Chrome 或 Edge 開啟即可，不需要伺服器或 GPU。頁面內含 40 組 JPEG 對照圖。請在看到模型分數、方法名稱和失敗分析前獨立填寫。
 
 1. 對照原圖與四個狀態。點圖放大，每題只判斷題目所指的那一張。英文是目標描述。物件與關鍵屬性清楚可辨才算有出現。只有碎片、色塊，或只符合部分關鍵屬性時選否。
