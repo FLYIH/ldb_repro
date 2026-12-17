@@ -42,8 +42,9 @@ def create_app(ed, projects: str) -> FastAPI:
     def view(new_base=False, selected=None):
         st = stack(); out = st.render()
         layers = [dict(id=l.id, name=l.name, visible=l.visible, mask_version=_digest(l.params.mask)[:16],
+                       from_inversion=st.from_inversion.get(l.id, False),
                        **{k: getattr(l.params, k) for k in PARAMS}) for l in st.layers]
-        r = dict(image=data_url(out.image), layers=layers, report=st.report, prompt=st.base.state.prompt,
+        r = dict(image=data_url(out.image), layers=layers, N=ed.N, report=st.report, prompt=st.base.state.prompt,
                  can_undo=bool(st._undo), can_redo=bool(st._redo), selected=selected)
         if new_base: r["base"] = data_url(st.base.state.image)
         return r
@@ -60,9 +61,9 @@ def create_app(ed, projects: str) -> FastAPI:
         with lock: return view(True) if s["stack"] else dict(image=None)
 
     @app.post("/api/generate")
-    def generate(prompt: str = Body(...), seed: int = Body(0)):
+    def generate(prompt: str = Body(...), seed: int = Body(0), guidance: float = Body(7.5)):
         with lock:
-            s["stack"] = LayerStack(ed, ed.generate(prompt, seed))
+            s["stack"] = LayerStack(ed, ed.generate(prompt, seed, guidance=guidance))
             return view(True)
 
     @app.post("/api/upload")

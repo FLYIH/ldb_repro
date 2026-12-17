@@ -98,3 +98,7 @@ A 組的檔案沒有改動。
 **2026-12-15**
 - 彙整 RQ2、RQ3 VLM 分數，完成 RQ2 第一輪人工抽查與評分器比較。
 - 將[人工驗證工具](review/README.md)與[報告資料](../reports_b/data/)分開，補入 L2 失敗階段與遮罩面積分析。
+
+**2026-12-16**
+- 編輯器介面改成接近論文 Fig. 8 的配置（生成區、Create New Layer、圖層卡片內的 Regen Prompt、Negative Prompt、Guidance、Brush Strength、Brush Size、Custom Mask、Regen Seed、Regen Steps），中文標示並附英文原名；生成可設定 Guidance Scale。
+- 編輯器在從反轉軌跡開始的圖層（上傳照片或重疊時）標示「反轉起點」，並提示把 α 調到約 1.0：實測這種情況 α 0.5 常改不出東西。

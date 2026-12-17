@@ -47,6 +47,7 @@ class Node:
     caption: str                              # prompt describing this image; used if it has to be inverted
     pending: Optional[torch.Tensor] = None    # latent mask of the edits made since the last inversion
     inverted: Optional[EditState] = None      # trajectory obtained by inverting state.latent, filled on demand
+    from_inversion: bool = False              # its trajectory comes from a DDIM inversion (uploaded photo or re-inverted)
 
 
 def _digest(*parts) -> str:
@@ -74,8 +75,9 @@ class LayerStack:
         self._undo: List[List[Layer]] = []
         self._redo: List[List[Layer]] = []
         self._nodes: "OrderedDict[str, Node]" = OrderedDict()
-        self.base = Node(uuid.uuid4().hex, base, base.prompt)
+        self.base = Node(uuid.uuid4().hex, base, base.prompt, from_inversion=base.origin == "invert")
         self.report: dict = {}
+        self.from_inversion: Dict[str, bool] = {}   # layer id -> edit started from an inverted trajectory (editor hint)
 
     # ------------------------------------------------------------------ layer operations
     def add(self, params: EditParams, name: str = "", visible: bool = True, index: Optional[int] = None) -> str:
@@ -152,7 +154,7 @@ class LayerStack:
     # ------------------------------------------------------------------ rendering
     def render(self) -> EditState:
         """Return the state after the top visible layer.  `self.report` tells what was recomputed and how long it took."""
-        t0 = time.perf_counter(); node = self.base; rows = []; used = []
+        t0 = time.perf_counter(); node = self.base; rows = []; used = []; starts = {}
         for layer in self.active():
             key = _digest(node.key, self.reuse, self.caption_mode,
                           [(f.name, getattr(layer.params, f.name)) for f in fields(EditParams) if f.name != "mask"],
@@ -164,13 +166,14 @@ class LayerStack:
             else:
                 node, row = self._apply(node, layer, key)
                 self._nodes[key] = node
-            used.append(key); rows.append(row)
+            used.append(key); rows.append(row); starts[layer.id] = node.from_inversion
         for k in used: self._nodes.move_to_end(k)                        # least recently used first
         while len(self._nodes) > len(used) + self.cache_size:
             self._nodes.popitem(last=False)
         self.report = dict(layers=rows, computed=sum(r["computed"] for r in rows),
                            edit_sec=sum(r["edit_sec"] for r in rows), invert_sec=sum(r["invert_sec"] for r in rows),
                            total_sec=time.perf_counter() - t0)
+        self.from_inversion = starts
         return node.state
 
     def _apply(self, prev: Node, layer: Layer, key: str):
@@ -188,7 +191,7 @@ class LayerStack:
         pending = m if inverted or prev.pending is None else torch.maximum(prev.pending, m)
         row = dict(id=layer.id, computed=True, source="invert" if inverted else "cache",
                    edit_sec=out.info["sec"], invert_sec=inv_sec)
-        return Node(key, out, out.prompt, pending), row
+        return Node(key, out, out.prompt, pending, from_inversion=inverted or prev.from_inversion), row
 
     def _needs_inversion(self, prev: Node, p: EditParams, m: torch.Tensor) -> bool:
         if prev is self.base: return False                                # full trajectory, no edits yet

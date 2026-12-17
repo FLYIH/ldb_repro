@@ -151,3 +151,12 @@ def test_save_and_load(ed, st, tmp_path):
     back = LayerStack.load(ed, tmp_path)
     assert same(back.render(), ref)
     assert [(l.id, l.name, l.visible) for l in back.layers] == [(l.id, l.name, l.visible) for l in st.layers]
+
+
+def test_from_inversion_marks_layers_started_from_an_inverted_trajectory(ed, st):
+    a = st.add(P(A, "one")); b = st.add(P(B, "two")); c = st.add(P(C, "three")); d = st.add(P(box(400, 500, 400, 500), "four"))
+    st.render()
+    assert st.from_inversion == {a: False, b: False, c: True, d: True}   # d reuses c's (inverted) trajectory
+    photo = ed.base(); photo.origin = "invert"
+    st2 = LayerStack(ed, photo); e = st2.add(P(A, "one")); st2.render()
+    assert st2.from_inversion == {e: True}

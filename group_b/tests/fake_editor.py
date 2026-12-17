@@ -26,7 +26,7 @@ class FakeEditor:
         return EditState(Image.new("RGB", (8, 8)), {i: torch.randn(1, 4, 64, 64, generator=g) for i in range(self.N + 1)},
                          self.N, prompt)
 
-    def generate(self, prompt, seed=0): return self.base(prompt)
+    def generate(self, prompt, seed=0, guidance=7.5): return self.base(prompt)
 
     def invert(self, image, prompt=""): return self.base(prompt)
 
