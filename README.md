@@ -2,10 +2,10 @@
 
 重現 Gholami & Xiao, *Layered Diffusion Brushes*（ICCV 2025, arXiv 2405.00313）。論文沒有公開程式碼，這裡是從頭實作的版本。
 
-- **A 組（已完成）：** 核心演算法、給 B 組的 API、baseline（BLD、BrushNet）、評估指標、Table 1 與 RQ1 的實驗腳本。
-- **B 組（接手）：** 圖層管理、編輯器 UI、MagicBrush 資料、圖層操作案例、RQ2、RQ3。
+專案分成兩部分：
 
-> **B 組請照這份 README 由上往下做：** 安裝 → 跑測試確認環境沒問題 → 跑示範 → 讀 [docs/API.md](docs/API.md) → 開始寫圖層系統。
+- **單次編輯（A 組）：** 核心演算法、baseline（BLD、BrushNet）、評估指標、Table 1 與 RQ1。結果見 [reports/README.md](reports/README.md)。
+- **多圖層編輯（B 組）：** 圖層系統、編輯器 UI、MagicBrush 資料、RQ2 與 RQ3。說明見 [group_b/README.md](group_b/README.md)，結果見 [reports_b/README.md](reports_b/README.md)。
 
 ---
 
@@ -33,7 +33,7 @@ python -m pytest tests -q -p no:cacheprovider -W ignore
 
 應該看到 **31 passed, 1 skipped**（被跳過的是 VLM 測試，GPU 剩不到 10.5 GB 時會自動跳過；10.5–17 GB 時會自動部分放 CPU）。
 這 32 項測試把我們的實作逐項對照 diffusers、torchmetrics 和 PIE-Bench 官方程式碼，每項在證明什麼見 [docs/TESTS.md](docs/TESTS.md)。
-**只要有任何一項 failed，先不要往下做，回報 A 組。**
+圖層系統與編輯器的測試另外執行：`python -m pytest group_b/tests -q -p no:cacheprovider -W ignore`。
 
 ## 3. 跑圖層示範（約 30 秒）
 
@@ -45,7 +45,7 @@ python scripts/demo_layers.py
 
 ![demo](docs/img/demo_layers.png)
 
-這支腳本只有 30 行，就是 B 組圖層系統要做的事情的最小版本，建議先讀懂它。
+這支腳本是圖層操作的最小範例；完整的圖層系統和編輯器在 [group_b/](group_b/README.md)。
 
 ## 4. 最小用法
 
@@ -69,16 +69,7 @@ states = ed.apply_layers(base, [L1, L2])                 # 多個圖層依序疊
 
 完整的參數表、`info` 計時欄位、圖層語意、隱藏／刪除／修改圖層時該從哪裡重算，全部在 **[docs/API.md](docs/API.md)**。
 
-## 5. B 組要做的事，以及可以直接用的東西
-
-| B 組工作 | 直接用 | 說明 |
-|---|---|---|
-| 圖層管理（新增、隱藏、刪除、修改、重排） | `LDBEditor.edit`、`apply_layers`、`EditState` | 建議資料結構和重算規則見 API.md 第 4 節。重新反轉是自動的，不用自己處理。 |
-| 編輯器 UI | 同上；`gradio` 已在 requirements 裡 | α 滑桿建議 0–1.5；n 選項建議 {4, 8, 13, 18, 23}（API.md 第 6 節） |
-| MagicBrush 資料（IoU ≥ 0.10 判定重疊） | `ldb/pie_bench.py` 可以當讀取器的寫法參考 | 資料放 `data/MagicBrush/`（不進 git，見 [data/README.md](data/README.md)） |
-| RQ2、≥ 20 個圖層操作案例 | `ldb.metrics.Evaluator` | **評估必須用同一份程式碼**，數字才能和 A 組的 Table 1 比較 |
-| RQ3（快取 vs 全部重算的成本） | `ldb.baselines.full_regen`；`info["sec"]`、`info["reinvert_sec"]` | 計時前先跑一次 warm-up 丟掉；重新反轉的時間要算進重建成本 |
-| 編輯是否成功 | `ldb.vlm_judge.EditJudge`，或 `scripts/judge_vlm.py` 批次跑 CSV | 全放 GPU 約 17 GB；`EditJudge(max_gpu_gb=9)` 或 `--max-gpu-gb 9` 只要約 10.5 GB，分數相同、每張約 1.5 秒。建議先把圖存下來，最後一次判斷 |
+## 5. 評估與共用設定
 
 評估器的用法：
 
@@ -89,7 +80,7 @@ m = ev(src_img, edit_img, mask, src_prompt, tgt_prompt)
 # m 的欄位：CS, CS_L, CS_D, LPIPS_bg（×100）, PSNR_bg, margin, success
 ```
 
-### 兩組共用的固定設定（不要改）
+### 固定設定
 
 | 項目 | 值 |
 |---|---|
@@ -97,10 +88,8 @@ m = ev(src_img, edit_img, mask, src_prompt, tgt_prompt)
 | Scheduler | DDIM，eta = 0，N = 25，CFG = 7.5 |
 | 反轉 | DDIM inversion（論文用 Direct Inversion，差異見 IMPLEMENTATION_NOTES.md） |
 | Seed | 每個圖層自己的 `seed`；同參數 + 同 seed → 結果完全相同 |
-| 指標 | `ldb/metrics.py`（CLIP ViT-L/14、LPIPS squeeze、PSNR），兩組都用這份 |
-| 硬體 | RTX 4090；計時數字都以這張卡為準 |
-
-如果真的需要改核心（`ldb/editor.py`、`ldb/metrics.py`），請先跟 A 組說，改完要確認 `pytest` 全部還是通過。
+| 指標 | `ldb/metrics.py`（CLIP ViT-L/14、LPIPS squeeze、PSNR） |
+| 硬體 | Table 1、RQ1 的計時用 RTX 4090；RQ3 的計時用 RTX 2080 Ti，兩者的秒數不能直接比較 |
 
 ## 6. 目錄
 
@@ -114,7 +103,7 @@ ldb/
   pie_bench.py         PIE-Bench 讀取器與固定切分（tune 20 / pilot 60 / final 620）
   datasets.py          資料集入口（pie；toy 只用來測試腳本）
 scripts/
-  demo_layers.py       給 B 組的圖層示範
+  demo_layers.py       圖層示範
   tune_alpha.py        A：在 tune split 上選 α
   run_table1.py        A：Table 1，LDB vs BLD vs BrushNet
   run_rq1.py           A：Experiment I，n × α × 任務類型
@@ -131,27 +120,20 @@ scripts/
   make_report_a.py     A：把 results/ 收進 reports/
 tests/                 32 項測試（docs/TESTS.md）
 docs/
-  API.md               ★ B 組必讀：介面、圖層語意、計時欄位、參數經驗值
+  API.md               介面、圖層語意、計時欄位、參數經驗值
   IMPLEMENTATION_NOTES.md  論文沒寫清楚的地方怎麼決定、baseline 和指標的定義、VLM 校準
   TESTS.md             每項測試證明什麼、實測數字
   EXPERIMENTS_A.md     A 組實驗的執行步驟、設定、實際花費
-reports/               ★ A 組最終結果：數據 CSV、統計表、圖表、範例圖（進 git）
+group_b/               圖層系統、編輯器 UI、MagicBrush 讀取器、RQ2／RQ3 的案例、腳本與測試
+reports_b/             RQ2、RQ3 結果：報告、數據 CSV、統計表、圖表
+reports/               Table 1、RQ1 結果：數據 CSV、統計表、圖表、範例圖（進 git）
 data/                  資料集（不進 git）
 out/, results/         原始輸出與全部圖片（不進 git，可重新產生；索引見 reports/README.md）
 ```
 
-建議 B 組的程式放在新的資料夾（例如 `layers/`、`ui/`、`scripts/b_*.py`），不要改動 `ldb/` 裡的檔案，這樣兩組不會衝突。
+## 7. 結果
 
-## 7. 進度與結果
-
-- [x] 編輯 pipeline：每次編輯 0.24 秒（n = 8，RTX 4090），論文報告 0.25 秒。
-- [x] API、圖層串接、自動重新反轉、計時欄位；32 項測試通過。
-- [x] BLD 和 BrushNet baseline、評估指標（CLIP ViT-L/14 和 ViT-B/16、LPIPS、PSNR、ImageReward、HPS v2、aesthetic）、VLM 判斷器。
-- [x] PIE-Bench 原始資料已取得並驗證；論文逐句對照（IMPLEMENTATION_NOTES 第 2.5 節）。
-- [x] α 調參（tune split）、eta 對照。
-- [x] **Table 1**：PIE-Bench final 620 張，6 種方法（BLD、BrushNet、4 種 LDB 設定）。
-- [x] **RQ1**：final 200 張 × 25 種 (n, α) = 5,000 張，加上統計檢定和 logistic regression。
-- [x] 人工標註 185 張，驗證判斷器（RQ1 上 κ = 0.82）。
+### Table 1 與 RQ1（單次編輯）
 
 **所有數字、圖表、範例圖都在 [reports/README.md](reports/README.md)。** 重點：
 
@@ -167,7 +149,12 @@ out/, results/         原始輸出與全部圖片（不進 git，可重新產�
 - **n = 18 時 LDB 才堪用，但仍輸給同 backbone 的 BLD 和 BrushNet。**
 - **RQ1：** 成功率主要由 n 決定（n = 23、α = 0.5 時 0.60；n = 8 時最多 0.20）；α 越大、遮罩越大越容易失敗。
 
-**B 組的預設請用 n = 18、α = 0.5**（API.md 第 6 節）。物件類編輯想要更穩可以用 n = 23，代價是每次約 0.6 秒。
+### RQ2 與 RQ3（多圖層編輯）
+
+- **RQ2：** 人工抽查 40 組輸出，第二層初次成功 20 組，其中 17 組在修改第一層後仍保留；修改後兩層同時成功的有 14 組。
+- **RQ3：** 同一層重試 20 次，沿用快取比每次重新反轉少 42.7% 的時間；重疊時先反轉則幾乎省不到。
+
+完整數字與限制見 [reports_b/README.md](reports_b/README.md)。
 
 已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
 

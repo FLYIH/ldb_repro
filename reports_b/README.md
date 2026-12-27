@@ -123,7 +123,7 @@
 
 ### 現有參數如何決定？
 
-依[調參紀錄](../group_b/PROGRESS.md)，在 10 組 dev 案例上交叉測試 n ∈ {8, 13, 18, 23}、α ∈ {0.25, 0.5, 0.75, 1.0}。人工看圖選出的 n = 18、α = 0.5 約成功 13/20，次佳約 12/20。這是兩層共用的設定，尚未單獨找出 L2 最佳值。
+依[實驗設定](../group_b/cases/rq2_protocol.md)，在 10 組 dev 案例上交叉測試 n ∈ {8, 13, 18, 23}、α ∈ {0.25, 0.5, 0.75, 1.0}。人工看圖選出的 n = 18、α = 0.5 約成功 13/20，次佳約 12/20。這是兩層共用的設定，尚未單獨找出 L2 最佳值。
 
 [生成核心](../ldb/editor.py)以 N = 25、CFG = 7.5、η = 0 執行。n = 18 對應從第 7 步開始編輯，α 控制遮罩內的噪聲強度，預設 b = N − 2 = 23 在最後兩步去噪前融合背景。實驗 seed s ∈ {0, 1, 2}，L1 使用 2s+1，L2 使用 2s+2。
 
@@ -175,4 +175,4 @@ python -m group_b.scripts.analyze_rq3 reports_b/data/rq3
 python reports_b/build.py
 ```
 
-如需重建盲評頁，最後一行加上 `--img ../ldb_repro_backup_3d47a5e/ldb_result/rq2_final/img`。診斷圖和負載敏感性表為固定附件。重算人工一致率請執行 `python group_b/scripts/score_human.py reports_b/data/human_labels_1.csv`。
+如需重建盲評頁，最後一行加上 `--img <RQ2 原始輸出>/rq2_final/img`（原始輸出的下載連結見 [group_b/README.md](../group_b/README.md#實驗結果)）。診斷圖和負載敏感性表為固定附件。重算人工一致率請執行 `python group_b/scripts/score_human.py reports_b/data/human_labels_1.csv`。

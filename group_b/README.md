@@ -1,12 +1,10 @@
 # B 組：圖層系統與編輯器
 
-**目前進度、決定和發現見 [PROGRESS.md](PROGRESS.md)。**
+**RQ2、RQ3 的結果與分析見 [B 組報告](../reports_b/README.md)。**
 
 RQ2 人工驗證請看[標註工具與操作說明](review/README.md)。[評分程式](scripts/score_human.py)讀取[第一輪標註](../reports_b/data/human_labels_1.csv)，統計結果收錄於 [B 組報告](../reports_b/README.md)。
 
 B 組的程式、測試和文件全部在 `group_b/`，只 import `ldb/`，不修改它。輸出放 `out/group_b/`（不進 git）。
-
-**對 A 組檔案的改動：無。** 之後若有改動，會列在這裡（檔案、原因、日期）。
 
 ## 執行
 
@@ -45,7 +43,7 @@ st.save("out/group_b/projects/demo"); LayerStack.load(ed, "out/group_b/projects/
 
 不重疊而且不需要反轉時，兩者的結果完全相同（有測試）。
 
-**為什麼重疊時要反轉：** 兩層的 n 相同時，前一層快取的 Z_r 只是「原圖 + 注入的噪聲」，前一層的內容還沒長出來，後一層看不到它。實測（2 組圖 × 3 個 seed，`python -m group_b.scripts.compare_overlap`）：沿用快取時，第二層會重畫一個新物件；先反轉則是在前一層的結果上修改。反轉用的 prompt（`base` 或 `concat`）差別不大。這只是看圖的初步觀察，還沒算指標。**正式實驗 35 組看下來兩者各有取捨，哪種做法較好還沒有定論**，見 [PROGRESS.md](PROGRESS.md)。
+**為什麼重疊時要反轉：** 兩層的 n 相同時，前一層快取的 Z_r 只是「原圖 + 注入的噪聲」，前一層的內容還沒長出來，後一層看不到它。實測（2 組圖 × 3 個 seed，`python -m group_b.scripts.compare_overlap`）：沿用快取時，第二層會重畫一個新物件；先反轉則是在前一層的結果上修改。反轉用的 prompt（`base` 或 `concat`）差別不大。這只是看圖的初步觀察，還沒算指標。**正式實驗 35 組看下來兩者各有取捨，哪種做法較好還沒有定論**，見 [B 組報告](../reports_b/README.md)。
 
 實驗用的選項：
 
@@ -92,7 +90,6 @@ scripts/sheet_rq2.py         RQ2 的對照圖，給人工檢查
 scripts/run_rq3.py           RQ3 計時（GPU 必須空閒）
 scripts/analyze_rq3.py       RQ3 統計：總時間、損益兩平點、重建成本
 cases/                       固定的案例（rq2_cases）、調參案例（dev_cases）、實驗設定（rq2_protocol、rq3_protocol）
-tables/                      RQ2 和 RQ3 的統計表
 tests/test_layers_logic.py   圖層邏輯（CPU，不需要模型）
 tests/test_server.py         編輯器的 HTTP 介面（CPU）
 tests/test_layers_gpu.py     真實模型，和 A 組的結果比對

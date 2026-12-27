@@ -25,4 +25,4 @@
 
 180 段中，有 6 段因系統負載超過 CPU 核心數（48）而不採用。這條規則是跑完後才加的；每組每個方法都還至少有一次有效量測。
 
-結果見 [../tables/rq3_summary.md](../tables/rq3_summary.md)。不篩選時主要結論相同，只有兩個損益兩平點不同：`reuse` 對 `bld` 由 3 變 4，`auto` 對 `reinvert` 由 3 變 1（完整表格是雲端 `rq3_final/summary.md`）。
+結果見 [負載敏感性表](../../reports_b/tables/timing_load48.md)。不篩選時主要結論相同，只有兩個損益兩平點不同：`reuse` 對 `bld` 由 3 變 4，`auto` 對 `reinvert` 由 3 變 1（[完整表格](../../reports_b/data/rq3/summary.md)）。
