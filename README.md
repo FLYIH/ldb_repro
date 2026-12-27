@@ -4,8 +4,14 @@
 
 專案分成兩部分：
 
-- **單次編輯（A 組）：** 核心演算法、baseline（BLD、BrushNet）、評估指標、Table 1 與 RQ1。結果見 [reports/README.md](reports/README.md)。
-- **多圖層編輯（B 組）：** 圖層系統、編輯器 UI、MagicBrush 資料、RQ2 與 RQ3。說明見 [group_b/README.md](group_b/README.md)，結果見 [reports_b/README.md](reports_b/README.md)。
+- **單次編輯：** 核心演算法、baseline（BLD、BrushNet）、評估指標、Table 1 與 RQ1。結果見 [reports/README.md](reports/README.md)。
+- **多圖層編輯：** 圖層系統、編輯器 UI、MagicBrush 資料、RQ2 與 RQ3。說明見 [layered/README.md](layered/README.md)，結果見 [reports_layered/README.md](reports_layered/README.md)。
+
+三個研究問題：
+
+- **RQ1：** 不同類型的編輯需要多少去噪步數 n 和筆刷強度 α？
+- **RQ2：** 隱藏或修改前面的圖層後，後面的圖層能不能保留？
+- **RQ3：** 重用快取的中間狀態，什麼時候能省時間？
 
 ---
 
@@ -33,7 +39,7 @@ python -m pytest tests -q -p no:cacheprovider -W ignore
 
 應該看到 **31 passed, 1 skipped**（被跳過的是 VLM 測試，GPU 剩不到 10.5 GB 時會自動跳過；10.5–17 GB 時會自動部分放 CPU）。
 這 32 項測試把我們的實作逐項對照 diffusers、torchmetrics 和 PIE-Bench 官方程式碼，每項在證明什麼見 [docs/TESTS.md](docs/TESTS.md)。
-圖層系統與編輯器的測試另外執行：`python -m pytest group_b/tests -q -p no:cacheprovider -W ignore`。
+圖層系統與編輯器的測試另外執行：`python -m pytest layered/tests -q -p no:cacheprovider -W ignore`。
 
 ## 3. 跑圖層示範（約 30 秒）
 
@@ -45,7 +51,7 @@ python scripts/demo_layers.py
 
 ![demo](docs/img/demo_layers.png)
 
-這支腳本是圖層操作的最小範例；完整的圖層系統和編輯器在 [group_b/](group_b/README.md)。
+這支腳本是圖層操作的最小範例；完整的圖層系統和編輯器在 [layered/](layered/README.md)。
 
 ## 4. 最小用法
 
@@ -104,28 +110,28 @@ ldb/
   datasets.py          資料集入口（pie；toy 只用來測試腳本）
 scripts/
   demo_layers.py       圖層示範
-  tune_alpha.py        A：在 tune split 上選 α
-  run_table1.py        A：Table 1，LDB vs BLD vs BrushNet
-  run_rq1.py           A：Experiment I，n × α × 任務類型
-  judge_vlm.py         對任何結果 CSV 補上 VLM 判斷（A、B 都可用）
+  tune_alpha.py        在 tune split 上選 α
+  run_table1.py        Table 1，LDB vs BLD vs BrushNet
+  run_rq1.py           Experiment I，n × α × 任務類型
+  judge_vlm.py         對任何結果 CSV 補上 VLM 判斷
   review_server.py     本機審核網頁：並排看原圖／編輯後、篩選、人工標註（存到 results/human_labels.csv），盲審模式算 κ
-  summarize_table1.py  A：彙整 Table 1
-  analyze_rq1.py       A：RQ1 的表格、熱度圖、統計檢定
-  select_adaptive_n.py A：在 RQ1 pilot 上依任務群組選 (n, α)
-  clip_b_metrics.py    A：CLIP ViT-B/16 版 CS（和論文同尺度）
-  quality_metrics.py   A：ImageReward、HPS v2、aesthetic（在 .venv_metrics 跑）
-  report_table1.py     A：Table 1 和論文並排
+  summarize_table1.py  彙整 Table 1
+  analyze_rq1.py       RQ1 的表格、熱度圖、統計檢定
+  select_adaptive_n.py 在 RQ1 pilot 上依任務群組選 (n, α)
+  clip_b_metrics.py    CLIP ViT-B/16 版 CS（和論文同尺度）
+  quality_metrics.py   ImageReward、HPS v2、aesthetic（在 .venv_metrics 跑）
+  report_table1.py     Table 1 和論文並排
   judge_agreement.py   人工標註 vs 自動判斷（κ）
-  run_all_a.sh, run_final_a.sh  A 組全部實驗的 GPU 佇列
-  make_report_a.py     A：把 results/ 收進 reports/
+  run_all.sh, run_final.sh  Table 1 與 RQ1 全部實驗的 GPU 佇列
+  make_report.py       把 results/ 收進 reports/
 tests/                 32 項測試（docs/TESTS.md）
 docs/
   API.md               介面、圖層語意、計時欄位、參數經驗值
   IMPLEMENTATION_NOTES.md  論文沒寫清楚的地方怎麼決定、baseline 和指標的定義、VLM 校準
   TESTS.md             每項測試證明什麼、實測數字
-  EXPERIMENTS_A.md     A 組實驗的執行步驟、設定、實際花費
-group_b/               圖層系統、編輯器 UI、MagicBrush 讀取器、RQ2／RQ3 的案例、腳本與測試
-reports_b/             RQ2、RQ3 結果：報告、數據 CSV、統計表、圖表
+  EXPERIMENTS.md       Table 1 與 RQ1 實驗的執行步驟、設定、實際花費
+layered/               圖層系統、編輯器 UI、MagicBrush 讀取器、RQ2／RQ3 的案例、腳本與測試
+reports_layered/       RQ2、RQ3 結果：報告、數據 CSV、統計表、圖表
 reports/               Table 1、RQ1 結果：數據 CSV、統計表、圖表、範例圖（進 git）
 data/                  資料集（不進 git）
 out/, results/         原始輸出與全部圖片（不進 git，可重新產生；索引見 reports/README.md）
@@ -154,7 +160,7 @@ out/, results/         原始輸出與全部圖片（不進 git，可重新產�
 - **RQ2：** 人工抽查 40 組輸出，第二層初次成功 20 組，其中 17 組在修改第一層後仍保留；修改後兩層同時成功的有 14 組。
 - **RQ3：** 同一層重試 20 次，沿用快取比每次重新反轉少 42.7% 的時間；重疊時先反轉則幾乎省不到。
 
-完整數字與限制見 [reports_b/README.md](reports_b/README.md)。
+完整數字與限制見 [reports_layered/README.md](reports_layered/README.md)。
 
 已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
 
