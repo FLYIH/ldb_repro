@@ -1,6 +1,8 @@
 # Layered Diffusion Brushes 重現（ICCV 2025）
 
-重現 Gholami & Xiao, *Layered Diffusion Brushes*（ICCV 2025, arXiv 2405.00313）。論文沒有公開程式碼，這裡是從頭實作的版本。
+Image and Video Generation 期末專題，國立陽明交通大學，Group 9
+
+重現 Gholami & Xiao, *Layered Diffusion Brushes*（ICCV 2025, arXiv 2405.00313）。
 
 專案分成兩部分：
 
@@ -15,12 +17,44 @@
 
 ---
 
-## 1. 安裝（第一次，約 15 分鐘）
+## 1. 結果
+
+### Table 1 與 RQ1（單次編輯）
+
+**所有數字、圖表、範例圖都在 [reports/README.md](reports/README.md)。** 重點：
+
+| | 成功率（strict） | ImageReward ×100 | 背景 LPIPS ×100 | 秒／次 |
+|---|---|---|---|---|
+| BLD | 0.68 | 73.9 | 2.06 | 0.67 |
+| BrushNet | 0.70 | 82.5 | 3.29 | 0.96 |
+| LDB n = 8、α = 0.5（論文設定） | **0.08** | 13.6 | 2.08 | 0.24 |
+| LDB n = 18、α = 0.5 | 0.49 | 67.8 | 2.28 | 0.48 |
+| *論文 LDB* | – | *86.0* | *1.91* | *0.25* |
+
+- **照論文設定重現不出論文的編輯效果。** 背景保留和速度一致，但 n = 8 時編輯幾乎沒發生。
+- **n = 18 時 LDB 才堪用，但仍輸給同 backbone 的 BLD 和 BrushNet。**
+- **RQ1：** 成功率主要由 n 決定（n = 23、α = 0.5 時 0.60；n = 8 時最多 0.20）；α 越大、遮罩越大越容易失敗。
+
+### RQ2 與 RQ3（多圖層編輯）
+
+- **RQ2：** 人工抽查 40 組輸出，第二層初次成功 20 組，其中 17 組在修改第一層後仍保留；修改後兩層同時成功的有 14 組。
+- **RQ3：** 同一層重試 20 次，沿用快取比每次重新反轉少 42.7% 的時間；重疊時先反轉則幾乎省不到。
+
+完整數字與限制見 [reports_layered/README.md](reports_layered/README.md)。
+
+已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
+
+- **α 太大或 n 太小會出現彩色碎片（confetti）。**
+- **α 很大時遮罩外也會有輕微色偏**（約 3–8/255）。latent 層級的遮罩外是完全不變的，色偏來自 VAE decoder，是方法本身的性質。
+- **真實照片經過反轉再重建，背景誤差約 4/255**（DDIM 反轉的固有誤差）。
+- **成功判斷靠 VLM（`success_strict`）：** RQ1 上和人工一致（κ 0.82），Table 1 上中等偏高（κ 0.63），會把部分失敗判成成功。
+
+## 2. 安裝
 
 需求：Linux、NVIDIA GPU（≥ 8 GB 即可跑編輯；VLM 判斷器全放 GPU 要約 17 GB，或用 `--max-gpu-gb 9` 部分放 CPU，只要約 10.5 GB）、CUDA 12.x 驅動、conda（Miniconda 即可）。
 
 ```bash
-git clone <這個 repo 的網址> ldb_repro
+git clone https://github.com/VicsonPeng/ldb_repro.git
 cd ldb_repro
 conda create -p ./.conda python=3.11 -y      # 環境建在 repo 裡的 .conda/（已被 .gitignore 排除）
 conda activate ./.conda
@@ -29,9 +63,9 @@ pip install -r requirements.txt              # torch 2.6.0（CUDA 12.4 版）+ d
 
 - 之後每次開新 terminal 都要先 `cd ldb_repro && conda activate ./.conda`。下面所有指令都假設你在 repo 根目錄、環境已啟用。
 - 模型（DreamShaper 7、CLIP、BrushNet、Qwen2.5-VL）第一次用到時會自動下載到 `~/.cache/huggingface`，總共約 25 GB；只用 `LDBEditor` 的話約 2 GB。
-- **GPU 是共用的：** 執行前先 `nvidia-smi` 看哪張卡有空，再 `export CUDA_VISIBLE_DEVICES=0`（或 1）。
+- 有多張 GPU 時，用 `export CUDA_VISIBLE_DEVICES=<編號>` 指定要用哪一張。
 
-## 2. 確認環境沒問題（約 1–2 分鐘）
+## 3. 確認環境沒問題
 
 ```bash
 python -m pytest tests -q -p no:cacheprovider -W ignore
@@ -41,7 +75,7 @@ python -m pytest tests -q -p no:cacheprovider -W ignore
 這 32 項測試把我們的實作逐項對照 diffusers、torchmetrics 和 PIE-Bench 官方程式碼，每項在證明什麼見 [docs/TESTS.md](docs/TESTS.md)。
 圖層系統與編輯器的測試另外執行：`python -m pytest layered/tests -q -p no:cacheprovider -W ignore`。
 
-## 3. 跑圖層示範（約 30 秒）
+## 4. 跑圖層示範
 
 ```bash
 python scripts/demo_layers.py
@@ -53,7 +87,7 @@ python scripts/demo_layers.py
 
 這支腳本是圖層操作的最小範例；完整的圖層系統和編輯器在 [layered/](layered/README.md)。
 
-## 4. 最小用法
+## 5. 最小用法
 
 ```python
 import numpy as np
@@ -70,12 +104,15 @@ out = ed.edit(base, L1)                                  # 回傳新的 EditStat
 out.image.save("boat.png")
 print(out.info["sec"], out.info["reinverted"])           # 這次編輯花的秒數；有沒有觸發重新反轉
 
-states = ed.apply_layers(base, [L1, L2])                 # 多個圖層依序疊加（L2 也是一個 EditParams），回傳每層之後的 state
+mask2 = np.zeros((512, 512), np.float32)
+mask2[380:500, 330:500] = 1
+L2 = EditParams(mask=mask2, prompt="a pile of large rocks on the beach", seed=5, strength=0.5, n=13)
+states = ed.apply_layers(base, [L1, L2])                 # 多個圖層依序疊加，回傳每層之後的 state
 ```
 
 完整的參數表、`info` 計時欄位、圖層語意、隱藏／刪除／修改圖層時該從哪裡重算，全部在 **[docs/API.md](docs/API.md)**。
 
-## 5. 評估與共用設定
+## 6. 評估與共用設定
 
 評估器的用法：
 
@@ -97,7 +134,7 @@ m = ev(src_img, edit_img, mask, src_prompt, tgt_prompt)
 | 指標 | `ldb/metrics.py`（CLIP ViT-L/14、LPIPS squeeze、PSNR） |
 | 硬體 | Table 1、RQ1 的計時用 RTX 4090；RQ3 的計時用 RTX 2080 Ti，兩者的秒數不能直接比較 |
 
-## 6. 目錄
+## 7. 目錄
 
 ```
 ldb/
@@ -136,35 +173,3 @@ reports/               Table 1、RQ1 結果：數據 CSV、統計表、圖表、
 data/                  資料集（不進 git）
 out/, results/         原始輸出與全部圖片（不進 git，可重新產生；索引見 reports/README.md）
 ```
-
-## 7. 結果
-
-### Table 1 與 RQ1（單次編輯）
-
-**所有數字、圖表、範例圖都在 [reports/README.md](reports/README.md)。** 重點：
-
-| | 成功率（strict） | ImageReward ×100 | 背景 LPIPS ×100 | 秒／次 |
-|---|---|---|---|---|
-| BLD | 0.68 | 73.9 | 2.06 | 0.67 |
-| BrushNet | 0.70 | 82.5 | 3.29 | 0.96 |
-| LDB n = 8、α = 0.5（論文設定） | **0.08** | 13.6 | 2.08 | 0.24 |
-| LDB n = 18、α = 0.5 | 0.49 | 67.8 | 2.28 | 0.48 |
-| *論文 LDB* | – | *86.0* | *1.91* | *0.25* |
-
-- **照論文設定重現不出論文的編輯效果。** 背景保留和速度一致，但 n = 8 時編輯幾乎沒發生。
-- **n = 18 時 LDB 才堪用，但仍輸給同 backbone 的 BLD 和 BrushNet。**
-- **RQ1：** 成功率主要由 n 決定（n = 23、α = 0.5 時 0.60；n = 8 時最多 0.20）；α 越大、遮罩越大越容易失敗。
-
-### RQ2 與 RQ3（多圖層編輯）
-
-- **RQ2：** 人工抽查 40 組輸出，第二層初次成功 20 組，其中 17 組在修改第一層後仍保留；修改後兩層同時成功的有 14 組。
-- **RQ3：** 同一層重試 20 次，沿用快取比每次重新反轉少 42.7% 的時間；重疊時先反轉則幾乎省不到。
-
-完整數字與限制見 [reports_layered/README.md](reports_layered/README.md)。
-
-已知限制（細節見 [docs/IMPLEMENTATION_NOTES.md](docs/IMPLEMENTATION_NOTES.md)）：
-
-- **α 太大或 n 太小會出現彩色碎片（confetti）。**
-- **α 很大時遮罩外也會有輕微色偏**（約 3–8/255）。latent 層級的遮罩外是完全不變的，色偏來自 VAE decoder，是方法本身的性質。
-- **真實照片經過反轉再重建，背景誤差約 4/255**（DDIM 反轉的固有誤差）。
-- **成功判斷靠 VLM（`success_strict`）：** RQ1 上和人工一致（κ 0.82），Table 1 上中等偏高（κ 0.63），會把部分失敗判成成功。
